@@ -1,3 +1,5 @@
+import { Effect } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 
@@ -8,6 +10,10 @@ import {
   TaskSchema,
   UpdateTaskSchema,
 } from "@/services/task/schema";
+
+const random = Effect.runSync(
+  SecureRandom.SecureRandom.pipe(Effect.provide(SecureRandom.layerWebCrypto)),
+);
 
 export type Task = typeof TaskSchema.Type;
 export type CreateTaskPayload = typeof CreateTaskSchema.Type;
@@ -31,7 +37,7 @@ const current = (r: AsyncResult.AsyncResult<ReadonlyArray<Task>, unknown>) =>
 const optimisticTask = (p: CreateTaskPayload, organizationId: string): Task => {
   const now = new Date();
   return {
-    id: `optimistic-${crypto.randomUUID()}`,
+    id: `optimistic-${Effect.runSync(random.uuidV7())}`,
     userId: "optimistic",
     organizationId,
     title: p.title,

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { SecureRandom } from "effect/crypto";
 import { describe, expect, it } from "@effect/vitest";
 import { Events } from "@krak-stack/registry/events";
 import { AuthMiddleware } from "@krak-stack/auth/server";
@@ -18,6 +18,11 @@ import { SqlClient, SqlSchema } from "effect/sql";
 
 import { databaseLayer } from "@/lib/database";
 import { BrowserCrypto } from "@effect/platform-browser";
+
+const random = Effect.runSync(
+  SecureRandom.SecureRandom.pipe(Effect.provide(SecureRandom.layerWebCrypto)),
+);
+const randomUUID = () => Effect.runSync(random.uuidV7());
 
 const eventsLayer = Events.layerWith({ geolocation: "cloudflare" }).pipe(
   Layer.provide(BrowserCrypto.layer),

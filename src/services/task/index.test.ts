@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { SecureRandom } from "effect/crypto";
 import { PgClient } from "@effect/sql-pg";
 import { Events } from "@krak-stack/registry/events";
 import { BrowserCrypto } from "@effect/platform-browser";
@@ -21,6 +21,11 @@ import {
 } from "@krak-stack/registry/events/record";
 import { TaskMember } from "./schema";
 import { Tasks } from ".";
+
+const random = Effect.runSync(
+  SecureRandom.SecureRandom.pipe(Effect.provide(SecureRandom.layerWebCrypto)),
+);
+const randomUUID = () => Effect.runSync(random.uuidV7());
 
 const serviceName = `template-task-audit-${randomUUID()}`;
 const orgA = `test-org-${randomUUID()}`;
