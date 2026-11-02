@@ -5,8 +5,8 @@ const Attribute = Schema.Struct({
   key: Schema.String,
   value: Schema.Struct({
     stringValue: Schema.optional(Schema.String),
-    intValue: Schema.optional(Schema.Number),
-    doubleValue: Schema.optional(Schema.Number),
+    intValue: Schema.optional(Schema.Finite),
+    doubleValue: Schema.optional(Schema.Finite),
     boolValue: Schema.optional(Schema.Boolean),
   }),
 }).annotate({ identifier: "TestOtlpAttribute" });

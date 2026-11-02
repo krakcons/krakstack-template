@@ -126,7 +126,7 @@ describe("events package integration", () => {
           ),
         );
         const body = new TextDecoder().decode(result.body);
-        const logs = yield* Schema.decodeUnknownEffect(ForwardedLogs)(body);
+        const logs = yield* Schema.decodeEffect(ForwardedLogs)(body);
         const attributes =
           logs.resourceLogs[0]!.scopeLogs[0]!.logRecords[0]!.attributes;
         expect(attributes.filter(({ key }) => key.startsWith("geo."))).toEqual(
@@ -141,8 +141,21 @@ describe("events package integration", () => {
         ).toBe(true);
         expect(body).not.toContain("203.0.113.42");
       }).pipe(
-        Effect.provide(eventsLayer),
-        Effect.provide(Otlp.layer),
+        Effect.provide(
+          eventsLayer.pipe(
+            Layer.provideMerge(Otlp.layer),
+            Layer.provide(
+              ConfigProvider.layer(
+                ConfigProvider.fromUnknown({
+                  VITE_SITE_URL: "https://template.example.test",
+                  APP_SECRET: "test-events-secret-at-least-32-characters",
+                  OTEL_SERVICE_NAME: "cloudflare-config-test",
+                  OTEL_SDK_DISABLED: "true",
+                }),
+              ),
+            ),
+          ),
+        ),
         Effect.provideService(
           HttpServerRequest.HttpServerRequest,
           HttpServerRequest.fromWeb(
@@ -155,16 +168,6 @@ describe("events package integration", () => {
                 "cf-region-code": "ON",
                 "cf-ipcity": "Ottawa",
               },
-            }),
-          ),
-        ),
-        Effect.provide(
-          ConfigProvider.layer(
-            ConfigProvider.fromUnknown({
-              VITE_SITE_URL: "https://template.example.test",
-              APP_SECRET: "test-events-secret-at-least-32-characters",
-              OTEL_SERVICE_NAME: "cloudflare-config-test",
-              OTEL_SDK_DISABLED: "true",
             }),
           ),
         ),
@@ -390,10 +393,9 @@ describe("events package integration", () => {
         expect(forwarded.join()).not.toMatch(
           /forged-user|forged-session|forged-actor/,
         );
-        const forwardedAttributes = (yield* Schema.decodeUnknownEffect(
-          ForwardedLogs,
-        )(forwarded[0])).resourceLogs[0]!.scopeLogs[0]!.logRecords[0]!
-          .attributes;
+        const forwardedAttributes = (yield* Schema.decodeEffect(ForwardedLogs)(
+          forwarded[0],
+        )).resourceLogs[0]!.scopeLogs[0]!.logRecords[0]!.attributes;
         expect(forwardedAttributes).toEqual(
           expect.arrayContaining([
             { key: "app.actor.type", value: { stringValue: "user" } },
@@ -447,8 +449,9 @@ describe("events package integration", () => {
         expect((yield* send()).status).toBe(503);
       }).pipe(
         Effect.scoped,
-        Effect.provide(databaseLayer),
-        Effect.provide(testConfigLayer(serviceName)),
+        Effect.provide(
+          databaseLayer.pipe(Layer.provide(testConfigLayer(serviceName))),
+        ),
       );
     },
   );

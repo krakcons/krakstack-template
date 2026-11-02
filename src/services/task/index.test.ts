@@ -329,8 +329,9 @@ describe("organization tasks and audit", () => {
         member: alice,
         payload: { title: "Concurrent completion" },
       });
-      const updates = yield* Effect.all(
-        [alice, bob].map((member) =>
+      const updates = yield* Effect.forEach(
+        [alice, bob],
+        (member) =>
           tasks
             .update({
               organizationId: orgA,
@@ -339,7 +340,6 @@ describe("organization tasks and audit", () => {
               payload: { completed: true },
             })
             .pipe(actor(member)),
-        ),
         { concurrency: 2 },
       );
       expect(updates.every(Option.isSome)).toBe(true);

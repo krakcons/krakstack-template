@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { CurrentActor, Forbidden } from "@krak-stack/auth/access";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 
 import { Access } from "@/services/auth/access";
 
@@ -68,6 +68,6 @@ describe("template access", () => {
     return Effect.gen(function* () {
       const denied = yield* Access.permission("tasks:update").pipe(Effect.flip);
       expect(denied).toBeInstanceOf(Forbidden);
-    }).pipe(Effect.provide(Layer.succeed(CurrentActor, actor)));
+    }).pipe(Effect.provideService(CurrentActor, actor));
   });
 });
