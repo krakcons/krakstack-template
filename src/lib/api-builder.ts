@@ -16,6 +16,7 @@ import { Api } from "@/api";
 import { migrate } from "@/db/migrate";
 import { databaseLayer } from "@/lib/database";
 import { Access } from "@/services/auth/access";
+import { onDeleteUser, onDeleteOrganization } from "@/services/auth/deletion";
 import { Tasks } from "@/services/task";
 import { tasksHandler } from "@/services/task/api.builder";
 import { auditHandler } from "@/services/audit/api.builder";
@@ -61,7 +62,7 @@ const httpApiLayer = HttpApiBuilder.layer(Api, {
   Layer.provideMerge(healthLayer),
   Layer.provide(tasksHandler),
   Layer.provide(auditHandler),
-  Layer.provide(AuthMiddleware.layer()),
+  Layer.provide(AuthMiddleware.layer({ onDeleteUser, onDeleteOrganization })),
   Layer.provide(ActorRequired.layer(Access)),
   Layer.provideMerge(Tasks.layer),
   Layer.provideMerge(migrationLayer),
