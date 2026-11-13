@@ -1,4 +1,10 @@
-import { LayoutDashboard } from "lucide-react";
+import {
+  BookOpen,
+  Bot,
+  Braces,
+  LayoutDashboard,
+  ShieldCheck,
+} from "lucide-react";
 import { createServerFn } from "@tanstack/react-start";
 
 import {
@@ -30,6 +36,12 @@ export const makeAppDocs = (pages: ReadonlyArray<unknown>) =>
     defaultLocale: "en",
     origin: docsOrigin(),
     siteName: "KrakStack",
+    icons: {
+      "lucide:book-open": BookOpen,
+      "lucide:bot": Bot,
+      "lucide:braces": Braces,
+      "lucide:shield-check": ShieldCheck,
+    },
     sectionOrder: ["start", "reference", "integration"],
     brand: {
       label: "KrakStack",

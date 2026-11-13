@@ -15,6 +15,7 @@ const config = defineConfig({
   },
   optimizeDeps: {
     exclude: ["@krak-stack/auth"],
+    include: ["@krak-stack/auth > react-qr-code"],
   },
   ssr: {
     noExternal: ["@krak-stack/auth"],

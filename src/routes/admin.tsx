@@ -71,7 +71,7 @@ function Admin() {
           items: [
             {
               label: m.admin_sidebar_rest_api,
-              href: "/api/docs",
+              href: "/docs/api-access",
               icon: Braces,
             },
             {
