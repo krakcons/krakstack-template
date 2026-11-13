@@ -1,7 +1,11 @@
 import { LayoutDashboard } from "lucide-react";
 import { createServerFn } from "@tanstack/react-start";
 
-import { createDocsSource, makeDocs } from "@krak-stack/registry/docs";
+import {
+  createDocsSource,
+  getDocsMessages,
+  makeDocs,
+} from "@krak-stack/registry/docs";
 import { m } from "@/paraglide/messages";
 
 const locales = ["en", "fr"] as const;
@@ -26,7 +30,7 @@ export const makeAppDocs = (pages: ReadonlyArray<unknown>) =>
     defaultLocale: "en",
     origin: docsOrigin(),
     siteName: "KrakStack",
-    sectionOrder: ["start", "reference"],
+    sectionOrder: ["start", "reference", "integration"],
     brand: {
       label: "KrakStack",
       subtitle: () => m.docs_permissions_nav_label(),
@@ -36,7 +40,7 @@ export const makeAppDocs = (pages: ReadonlyArray<unknown>) =>
     github: {
       url: "https://github.com/krakcons/krakstack-template",
     },
-    messages: () => ({
+    messages: (locale) => ({
       title: m.docs_permissions_nav_label(),
       description: m.docs_description(),
       sectionLabel: (section) =>
@@ -44,7 +48,7 @@ export const makeAppDocs = (pages: ReadonlyArray<unknown>) =>
           ? m.docs_section_start()
           : section === "reference"
             ? m.docs_section_reference()
-            : section,
+            : getDocsMessages(locale).sectionLabel(section),
     }),
   });
 

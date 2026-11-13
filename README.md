@@ -61,6 +61,25 @@ bun --bun run dev
 
 7. Open [http://localhost:3000](http://localhost:3000)
 
+## Integration guides
+
+The application serves an English/French MCP guide at `/docs/mcp`, alongside
+the interactive API reference at `/api/docs`. The MCP
+endpoint is `/api/mcp`: it exposes GET operations only and forwards `x-api-key`
+for protected tools. It does not currently provide OAuth sign-in. Use a remote
+Streamable HTTP client supporting protocol `2025-11-25` and secure custom headers.
+
+For the CLI, set `VITE_SITE_URL` and, when required,
+`KRAKSTACK_TEMPLATE_API_KEY` in your environment, then discover commands with
+`bun run src/lib/cli-handler.ts --help`. Never commit keys or paste them into
+assistant conversations.
+
+The CLI supports GET, POST, PUT, PATCH, and DELETE operations; check command
+help before making changes. All interfaces retain API authorization checks.
+Consult `/docs/permissions` for key ceilings and `/api/docs` for each operation's
+authentication requirements. For REST operations accepting API keys, send the
+key in the `x-api-key` header.
+
 ## Scripts
 
 | Command                 | Description                        |

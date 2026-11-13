@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, Outlet } from "@tanstack/react-router";
-import { CheckSquare, History } from "lucide-react";
+import { Bot, Braces, CheckSquare, History } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 
@@ -64,6 +64,21 @@ function Admin() {
             ...(canReadAudit
               ? [{ label: m.audit_title, href: "/admin/audit", icon: History }]
               : []),
+          ],
+        },
+        {
+          label: m.admin_sidebar_integrations,
+          items: [
+            {
+              label: m.admin_sidebar_rest_api,
+              href: "/api/docs",
+              icon: Braces,
+            },
+            {
+              label: m.admin_sidebar_mcp,
+              href: "/docs/mcp",
+              icon: Bot,
+            },
           ],
         },
       ]}
