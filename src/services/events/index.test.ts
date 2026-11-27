@@ -159,7 +159,7 @@ describe("events package integration", () => {
         Effect.provideService(
           HttpServerRequest.HttpServerRequest,
           HttpServerRequest.fromWeb(
-            new Request("https://template.example.test/api/otel/v1/logs", {
+            new Request("https://template.example.test/api/diagnostics/events", {
               headers: {
                 origin: "https://template.example.test",
                 "user-agent": "cloudflare-enrichment-test",
@@ -294,7 +294,7 @@ describe("events package integration", () => {
       const telemetryLayer = HttpApiOtlp.layer.pipe(
         Layer.provide(
           AuthMiddleware.routerLayer({
-            paths: ["/api/otel/v1/logs"],
+            paths: ["/api/diagnostics/events"],
             baseUrl: "https://auth.example.test",
             apiKey: Redacted.make("test-service-key"),
           }),
@@ -374,7 +374,7 @@ describe("events package integration", () => {
         ) =>
           Effect.promise(() =>
             web.handler(
-              new Request("https://template.example.test/api/otel/v1/logs", {
+              new Request("https://template.example.test/api/diagnostics/events", {
                 method: "POST",
                 headers: {
                   origin,

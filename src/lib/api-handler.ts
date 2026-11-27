@@ -22,7 +22,9 @@ const applicationLayer = Events.layerWith({
   Layer.provideMerge(Otlp.layer),
 );
 const telemetryLayer = HttpApiOtlp.layer.pipe(
-  Layer.provide(AuthMiddleware.routerLayer({ paths: ["/api/otel/v1/logs"] })),
+  Layer.provide(
+    AuthMiddleware.routerLayer({ paths: ["/api/diagnostics/events"] }),
+  ),
   Layer.provide(Events.ingestionLayer),
   Layer.provideMerge(applicationLayer),
 );

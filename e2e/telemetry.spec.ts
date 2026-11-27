@@ -37,7 +37,7 @@ const captureTelemetry = async (page: Page) => {
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (path === "/api/otel/v1/logs") {
+    if (path === "/api/diagnostics/events") {
       const payload = Schema.decodeUnknownSync(LogsPayload)(request.postData());
       for (const resource of payload.resourceLogs) {
         const service = resource.resource.attributes.find(
