@@ -32,7 +32,8 @@ const safeRedirect = (value: string | undefined) =>
 export const Route = createFileRoute("/_auth")({
   validateSearch: AuthSearchSchema,
   ssr: false,
-  beforeLoad: async ({ search, context }) => {
+  beforeLoad: async ({ search, context, location }) => {
+    if (location.pathname === "/sign-in") return;
     const session = await getAuthSession(context.registry);
 
     if (session) {

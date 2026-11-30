@@ -15,10 +15,12 @@ export const authUrl = (path: string) =>
 export const authLoginUrl = (
   callbackURL: string,
   locale: "en" | "fr" = "en",
+  emailHint?: string,
 ) => {
   const url = new URL("/sign-in", appBaseUrl());
   url.searchParams.set("redirect", callbackURL);
   url.searchParams.set("locale", locale);
+  if (emailHint) url.searchParams.set("login_hint", emailHint);
   return url.toString();
 };
 

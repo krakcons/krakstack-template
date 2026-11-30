@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity";
 
 import {
   OrganizationSwitcher,
+  resolveSignIn,
   UserButton,
   useHasPermission,
 } from "@krak-stack/auth/components";
@@ -24,12 +25,17 @@ import { ThemeSwitcher, useTheme } from "@/components/theme-switcher";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, location }) => {
     const session = await getAuthSession(context.registry);
 
-    if (!session) {
+    const { emailHint, needsSignIn } = resolveSignIn({
+      user: session?.user,
+      search: location.searchStr,
+    });
+    if (!session || needsSignIn) {
       throw redirect({
-        href: authLoginUrl(authCallbackUrl("/admin"), getLocale()),
+        href: authLoginUrl(authCallbackUrl(location.publicHref), getLocale(), emailHint),
+        reloadDocument: true,
       });
     }
 
