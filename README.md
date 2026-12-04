@@ -6,13 +6,6 @@ A full-stack starter built with **Effect UI HTML** and **Effect HTTP**. It inclu
 
 Use [Bun](https://bun.sh/) 1.4.4 (the version pinned in the Docker image). To use the API and task workspace, you'll also need a PostgreSQL database and a KrakStack Auth project.
 
-This branch depends on two local package builds that are **not included in the Git checkout**. Obtain them and place them in `tmp/` before running `bun install` or building the Docker image:
-
-| Archive | Source package |
-| --- | --- |
-| `krak-stack-auth-0.6.0-refresh.tgz` | `krakstack-auth/packages/sdk` |
-| `krak-stack-registry-0.11.3-docs-toc.tgz` | `krakstack-site/packages/registry` |
-
 ```bash
 cp .env.example .env
 bun install --frozen-lockfile

@@ -21,8 +21,8 @@
     "@effect/platform-browser": "4.2.0",
     "@effect/platform-bun": "4.2.0",
     "@effect/sql-pg": "4.2.0",
-    "@krak-stack/auth": "./tmp/krak-stack-auth-0.6.0-refresh.tgz",
-    "@krak-stack/registry": "./tmp/krak-stack-registry-0.11.3-docs-toc.tgz",
+    "@krak-stack/auth": "0.6.1",
+    "@krak-stack/registry": "0.11.6",
     "@tanstack/highlight": "^0.0.10",
     "cn": "0.3.3",
     "effect": "4.2.0"

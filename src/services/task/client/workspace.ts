@@ -78,77 +78,100 @@ class Tasks extends Query.Service<Tasks>()("Workspace/Tasks", {
   persist: false,
 }) {
   static readonly layer = this.toLayer((params) =>
-    Effect.flatMap(appApiClient, (client) => client.tasks.listTasks({ params })),
+    Effect.flatMap(appApiClient, (client) =>
+      client.tasks.listTasks({ params }),
+    ),
   );
 }
 
-const RefreshTasks = Command.make("Workspace/RefreshTasks", { args: organizationArgs },
-  (args) => Tasks.invalidate(args).pipe(Effect.as(Component.noop)));
+const RefreshTasks = Command.make(
+  "Workspace/RefreshTasks",
+  { args: organizationArgs },
+  (args) => Tasks.invalidate(args).pipe(Effect.as(Component.noop)),
+);
 
-export class MutateTask extends Command.Service<MutateTask>()("Workspace/MutateTask", {
-  args: {
-    ...organizationArgs,
-    operation: Operation,
-    issuedAt: Schema.DateFromString,
-  },
-  success: Schema.Boolean,
-  error: Schema.Defect(),
-  optimistic: ({ organizationId, operation, issuedAt }) => [
-    Tasks.patch({ organizationId }, (tasks) => {
-      switch (operation._tag) {
-        case "Create":
-          return [{
-            id: "optimistic-new-task",
-            userId: "optimistic",
-            organizationId,
-            title: operation.payload.title,
-            description: operation.payload.description ?? null,
-            completed: false,
-            createdAt: issuedAt,
-            updatedAt: issuedAt,
-          }, ...tasks];
-        case "Edit":
-          return tasks.map((task) => task.id === operation.id ? {
-            ...task,
-            title: operation.payload.title,
-            description: operation.payload.description ?? null,
-            updatedAt: issuedAt,
-          } : task);
-        case "Toggle":
-          return tasks.map((task) => task.id === operation.id ? {
-            ...task,
-            completed: operation.completed,
-            updatedAt: issuedAt,
-          } : task);
-        case "Delete":
-          return tasks.filter((task) => task.id !== operation.id);
-      }
-    }),
-  ],
-}) {
-  static readonly layer = this.toLayer(
-    ({ organizationId, operation }) =>
-      Effect.gen(function* () {
-        const { tasks } = yield* appApiClient;
+export class MutateTask extends Command.Service<MutateTask>()(
+  "Workspace/MutateTask",
+  {
+    args: {
+      ...organizationArgs,
+      operation: Operation,
+      issuedAt: Schema.DateFromString,
+    },
+    success: Schema.Boolean,
+    error: Schema.Defect(),
+    optimistic: ({ organizationId, operation, issuedAt }) => [
+      Tasks.patch({ organizationId }, (tasks) => {
         switch (operation._tag) {
           case "Create":
-            return yield* tasks.createTask({ params: { organizationId }, payload: operation.payload });
+            return [
+              {
+                id: "optimistic-new-task",
+                userId: "optimistic",
+                organizationId,
+                title: operation.payload.title,
+                description: operation.payload.description ?? null,
+                completed: false,
+                createdAt: issuedAt,
+                updatedAt: issuedAt,
+              },
+              ...tasks,
+            ];
           case "Edit":
+            return tasks.map((task) =>
+              task.id === operation.id
+                ? {
+                    ...task,
+                    title: operation.payload.title,
+                    description: operation.payload.description ?? null,
+                    updatedAt: issuedAt,
+                  }
+                : task,
+            );
           case "Toggle":
-            return yield* tasks.updateTask({
-              params: { organizationId, id: operation.id },
-              payload:
-                operation._tag === "Toggle"
-                  ? { completed: operation.completed }
-                  : {
-                      title: operation.payload.title,
-                      description: operation.payload.description ?? null,
-                    },
-            });
+            return tasks.map((task) =>
+              task.id === operation.id
+                ? {
+                    ...task,
+                    completed: operation.completed,
+                    updatedAt: issuedAt,
+                  }
+                : task,
+            );
           case "Delete":
-            return yield* tasks.deleteTask({ params: { organizationId, id: operation.id } });
+            return tasks.filter((task) => task.id !== operation.id);
         }
-      }).pipe(Effect.as(true)),
+      }),
+    ],
+  },
+) {
+  static readonly layer = this.toLayer(({ organizationId, operation }) =>
+    Effect.gen(function* () {
+      const { tasks } = yield* appApiClient;
+      switch (operation._tag) {
+        case "Create":
+          return yield* tasks.createTask({
+            params: { organizationId },
+            payload: operation.payload,
+          });
+        case "Edit":
+        case "Toggle":
+          return yield* tasks.updateTask({
+            params: { organizationId, id: operation.id },
+            payload:
+              operation._tag === "Toggle"
+                ? { completed: operation.completed }
+                : {
+                    title: operation.payload.title,
+                    description: operation.payload.description ?? null,
+                  },
+          });
+        case "Delete":
+          return yield* tasks.deleteTask({
+            params: { organizationId, id: operation.id },
+          });
+      }
+    }).pipe(Effect.as(true)),
   );
 }
 
@@ -171,7 +194,10 @@ export const WorkspaceTasks = Html.component({
   }),
   message: Message,
   queries: {
-    tasks: { query: Tasks, args: ({ props }) => ({ organizationId: props.organizationId }) },
+    tasks: {
+      query: Tasks,
+      args: ({ props }) => ({ organizationId: props.organizationId }),
+    },
   },
   restore: false,
 }).make({
@@ -200,9 +226,15 @@ export const WorkspaceTasks = Html.component({
           ? $.evolve({ confirmingDiscard: true })
           : $.evolve({ editor: null, invalid: false, failed: false }),
     KeepEditing: ($) => $.evolve({ confirmingDiscard: false }),
-    Discard: ($) => $.model.confirmingDiscard
-      ? $.evolve({ editor: null, confirmingDiscard: false, invalid: false, failed: false })
-      : $.model,
+    Discard: ($) =>
+      $.model.confirmingDiscard
+        ? $.evolve({
+            editor: null,
+            confirmingDiscard: false,
+            invalid: false,
+            failed: false,
+          })
+        : $.model,
     Input: ($, { name, value }) =>
       $.model.pending
         ? $.model
@@ -241,7 +273,8 @@ export const WorkspaceTasks = Html.component({
           });
         case "toggle":
           return $.evolve({ pending: true, failed: false }).run(
-            mutateTask(organizationId,
+            mutateTask(
+              organizationId,
               Operation.Toggle({
                 id: task.id,
                 completed: !task.completed,
@@ -302,7 +335,9 @@ export const WorkspaceTasks = Html.component({
       },
       onEmit: (event) =>
         event._tag === "RequestedClose"
-          ? deleting || model.confirmingDiscard ? undefined : Message.Close()
+          ? deleting || model.confirmingDiscard
+            ? undefined
+            : Message.Close()
           : event._tag === "RequestedOpen"
             ? Message.Create()
             : undefined,
@@ -361,11 +396,22 @@ export const WorkspaceTasks = Html.component({
                 {
                   id: "completed",
                   headerName: m.tasks_table_status(),
-                  type: "boolean",
+                  type: "text",
+                  display: "badge",
                   sortable: true,
                   typeOptions: {
-                    trueLabel: m.tasks_status_done(),
-                    falseLabel: m.tasks_status_open(),
+                    options: [
+                      {
+                        value: "true",
+                        label: m.tasks_status_done(),
+                        variant: "default",
+                      },
+                      {
+                        value: "false",
+                        label: m.tasks_status_open(),
+                        variant: "secondary",
+                      },
+                    ],
                   },
                 },
                 {
@@ -379,11 +425,11 @@ export const WorkspaceTasks = Html.component({
                 id: task.id,
                 label: task.title,
                 cells: {
-                   title: {
-                     label: task.title,
-                     description: task.description ?? "",
-                   },
-                  completed: task.completed,
+                  title: {
+                    label: task.title,
+                    description: task.description ?? "",
+                  },
+                  completed: String(task.completed),
                   updatedAt: task.updatedAt.toISOString(),
                 },
                 actions: task.id.startsWith("optimistic-")
@@ -415,104 +461,117 @@ export const WorkspaceTasks = Html.component({
           dialog.portal(h.div)?.children(
             DialogBackdrop(h, dialog, { class: "z-50" }),
             editor &&
-              DialogViewport(h, dialog, { class: "z-50" })
-                .children(
-                  DialogPopup(h, dialog, {
-                    class: "max-h-[90dvh] max-w-lg overflow-y-auto",
-                  })
-                    .attr("role", deleting ? "alertdialog" : "dialog")
-                    .children(
-                      !deleting && DialogCloseIcon(h, dialog, {
+              DialogViewport(h, dialog, { class: "z-50" }).children(
+                DialogPopup(h, dialog, {
+                  class: "max-h-[90dvh] max-w-lg overflow-y-auto",
+                })
+                  .attr("role", deleting ? "alertdialog" : "dialog")
+                  .children(
+                    !deleting &&
+                      DialogCloseIcon(h, dialog, {
                         label: m.tasks_close(),
                         disabled: model.pending,
                       }),
-                      DialogHeader(h).children(
-                        DialogTitle(h, dialog).children(title),
-                        DialogDescription(h, dialog).children(
-                          deleting
-                            ? m.tasks_delete_description({
-                                title: editor.task.title,
-                              })
-                            : editing
-                              ? m.tasks_edit_description()
-                              : m.tasks_create_description(),
-                        ),
+                    DialogHeader(h).children(
+                      DialogTitle(h, dialog).children(title),
+                      DialogDescription(h, dialog).children(
+                        deleting
+                          ? m.tasks_delete_description({
+                              title: editor.task.title,
+                            })
+                          : editing
+                            ? m.tasks_edit_description()
+                            : m.tasks_create_description(),
                       ),
-                      h.form
-                        .class("grid gap-4")
-                        .attrs({
-                          novalidate: "",
-                          "aria-busy": model.pending ? "true" : "false",
-                        })
-                        .on("submit", ({ fields }) =>
-                          Message.Submit({
-                            fields: {
-                              title: fields.title ?? "",
-                              description: fields.description ?? "",
-                            },
+                    ),
+                    h.form
+                      .class("grid gap-4")
+                      .attrs({
+                        novalidate: "",
+                        "aria-busy": model.pending ? "true" : "false",
+                      })
+                      .on("submit", ({ fields }) =>
+                        Message.Submit({
+                          fields: {
+                            title: fields.title ?? "",
+                            description: fields.description ?? "",
+                          },
+                        }),
+                      )
+                      .children(
+                        !deleting &&
+                          taskFields(h, model.fields, {
+                            ...model,
+                            onInput: (name, value) =>
+                              Message.Input({ name, value }),
                           }),
-                        )
-                        .children(
-                          !deleting &&
-                            taskFields(h, model.fields, {
-                              ...model,
-                              onInput: (name, value) =>
-                                Message.Input({ name, value }),
-                            }),
-                          model.failed &&
-                            h.p
-                              .class("text-sm text-destructive")
-                              .attr("role", "alert")
-                              .children(m.tasks_mutation_error()),
-                          taskDialogButtons(h, {
-                            close: Message.Close(),
-                            pending: model.pending,
-                            destructive: deleting,
-                            submitLabel: deleting
-                              ? m.tasks_action_delete()
-                              : editing
-                                ? m.tasks_save()
-                                : m.tasks_create(),
-                          }),
-                        ),
-                      AlertDialog(h, {
-                        props: { open: model.confirmingDiscard },
-                        onEmit: {
-                          RequestedClose: () => Message.KeepEditing(),
-                          RequestedOpen: () => undefined,
-                          Settled: () => undefined,
-                        },
-                        view: (confirmation) =>
-                          h.div.children(confirmation.portal(h.div)?.children(
-                            AlertDialogBackdrop(h, confirmation)?.class("z-[60]"),
-                            AlertDialogViewport(h, confirmation).class("z-[60]").children(
-                              AlertDialogPopup(h, confirmation).children(
-                                AlertDialogTitle(h, confirmation).children(m.tasks_discard_title()),
-                                AlertDialogDescription(h, confirmation).children(m.tasks_discard_description()),
-                                AlertDialogFooter(h).children(
-                                  Button(h, {
-                                    variant: "outline",
-                                    element: confirmation.initialFocus(h.button),
-                                    onPress: Message.KeepEditing(),
-                                  }).children(m.tasks_keep_editing()),
-                                  Button(h, {
-                                    variant: "destructive",
-                                    onPress: Message.Discard(),
-                                  }).children(m.tasks_discard()),
+                        model.failed &&
+                          h.p
+                            .class("text-sm text-destructive")
+                            .attr("role", "alert")
+                            .children(m.tasks_mutation_error()),
+                        taskDialogButtons(h, {
+                          close: Message.Close(),
+                          pending: model.pending,
+                          destructive: deleting,
+                          submitLabel: deleting
+                            ? m.tasks_action_delete()
+                            : editing
+                              ? m.tasks_save()
+                              : m.tasks_create(),
+                        }),
+                      ),
+                    AlertDialog(h, {
+                      props: { open: model.confirmingDiscard },
+                      onEmit: {
+                        RequestedClose: () => Message.KeepEditing(),
+                        RequestedOpen: () => undefined,
+                        Settled: () => undefined,
+                      },
+                      view: (confirmation) =>
+                        h.div.children(
+                          confirmation.portal(h.div)?.children(
+                            AlertDialogBackdrop(h, confirmation)?.class(
+                              "z-[60]",
+                            ),
+                            AlertDialogViewport(h, confirmation)
+                              .class("z-[60]")
+                              .children(
+                                AlertDialogPopup(h, confirmation).children(
+                                  AlertDialogTitle(h, confirmation).children(
+                                    m.tasks_discard_title(),
+                                  ),
+                                  AlertDialogDescription(
+                                    h,
+                                    confirmation,
+                                  ).children(m.tasks_discard_description()),
+                                  AlertDialogFooter(h).children(
+                                    Button(h, {
+                                      variant: "outline",
+                                      element: confirmation.initialFocus(
+                                        h.button,
+                                      ),
+                                      onPress: Message.KeepEditing(),
+                                    }).children(m.tasks_keep_editing()),
+                                    Button(h, {
+                                      variant: "destructive",
+                                      onPress: Message.Discard(),
+                                    }).children(m.tasks_discard()),
+                                  ),
                                 ),
                               ),
-                            ),
-                          )),
-                      }),
-                    ),
-                ),
+                          ),
+                        ),
+                    }),
+                  ),
+              ),
           ),
         ),
     });
   },
 });
 
-export const TasksPage = Component.provide(
-  WorkspaceTasks,
-  [Tasks.layer, MutateTask.layer],
-);
+export const TasksPage = Component.provide(WorkspaceTasks, [
+  Tasks.layer,
+  MutateTask.layer,
+]);

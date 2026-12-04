@@ -10,9 +10,6 @@ const config = defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
-      "@krak-stack/registry/effectcn/form": fileURLToPath(
-        new URL("./src/components/effectcn/form-compat.ts", import.meta.url),
-      ),
     },
     dedupe: ["effect", "@inlang/paraglide-js"],
     tsconfigPaths: true,
