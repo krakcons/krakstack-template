@@ -1,285 +1,62 @@
 # KrakStack Template
 
-A full-stack web application template built with Effect UI HTML, Effect HTTP, PostgreSQL, and Tailwind CSS. Ships with a task CRUD demo featuring optimistic updates, i18n, and auto-generated API documentation.
+A full-stack starter built with **Effect UI HTML** and **Effect HTTP**. It includes server-rendered public pages, English and French documentation, and an authenticated, organization-scoped task workspace with optimistic updates.
 
-## Tech Stack
+## Quick start
 
-| Layer      | Technology                                       |
-| ---------- | ------------------------------------------------ |
-| Runtime    | Bun                                              |
-| Framework  | Effect UI HTML + Effect UI Vite SSR              |
-| State      | Effect UI Models, Queries, and Commands          |
-| API        | Effect HTTP (OpenAPI + Scalar docs)              |
-| Database   | PostgreSQL via Drizzle ORM                       |
-| Styling    | Tailwind CSS + EffectCN + Lucide icons            |
-| Forms      | Native controls + Effect Schema and UI commands  |
-| Tables     | KrakStack registry HTML data table               |
-| i18n       | Paraglide.js + inlang (English & French)         |
-| Linting    | Oxlint                                           |
-| Formatting | Bun's built-in formatter                         |
+Use [Bun](https://bun.sh/) 1.4.4 (the version pinned in the Docker image). To use the API and task workspace, you'll also need a PostgreSQL database and a KrakStack Auth project.
 
-## Prerequisites
+This branch depends on two local package builds that are **not included in the Git checkout**. Obtain them and place them in `tmp/` before running `bun install` or building the Docker image:
 
-- [Bun](https://bun.sh/) >= 1.0
-- PostgreSQL (self-hosted)
-
-## Running Locally
-
-1. Install [Bun](https://bun.sh/)
-
-2. Set up a PostgreSQL database (version 14+, with `pgvector` and `postgis` extensions recommended) and note the connection string
-
-3. Copy the environment file and fill in your database URL:
+| Archive | Source package |
+| --- | --- |
+| `krak-stack-auth-0.6.0-refresh.tgz` | `krakstack-auth/packages/sdk` |
+| `krak-stack-registry-0.11.3-docs-toc.tgz` | `krakstack-site/packages/registry` |
 
 ```bash
 cp .env.example .env
+bun install --frozen-lockfile
+bun run dev
 ```
 
-Edit `.env`:
+Open [http://localhost:3000](http://localhost:3000). The home and documentation pages don't need a database. For the API and workspace, update your `.env` using [`.env.example`](.env.example) as a reference:
 
-```
-DATABASE_URL=postgresql://user:password@host:5432/dbname
-```
+- Set `DATABASE_URL` to your PostgreSQL database. Effect's Postgres migrator applies [the migrations](src/db/migrations) when the API initializes; there is no separate schema push step.
+- Set `VITE_SITE_URL` to the app URL. Set `VITE_KRAKSTACK_AUTH_URL` and `VITE_KRAKSTACK_AUTH_PROJECT_ID` to your KrakStack Auth URL and project ID.
+- Configure the server-side Auth settings in `.env.example`, including `KRAKSTACK_AUTH_URL`, the service API key, and `APP_SECRET`. Configure the project's webhook to point to `/api/webhooks/auth` on this app and copy its signing secret into `KRAKSTACK_AUTH_WEBHOOK_SECRET`. Keep secrets out of `VITE_` variables.
 
-4. Install dependencies:
+## How Effect UI fits together
 
-```bash
-bun install
-```
+| Start here | What it does |
+| --- | --- |
+| [`src/server.ts`](src/server.ts) | Renders localized pages per request with the Effect UI Vite plugin and sends `/api/*` requests to Effect HTTP. |
+| [`src/app/app.ts`](src/app/app.ts), [`src/app/routes.ts`](src/app/routes.ts), [`src/app/browser.ts`](src/app/browser.ts) | Define the shared page component and typed routes, then hydrate the server-rendered app in the browser. Auth and admin pages load on the client. |
+| [`src/components/`](src/components) | Holds shared UI, such as the locale and theme switchers. See [AGENTS.md](AGENTS.md#shared-components) for when to split behavior from rendering. |
+| [`src/services/task/client/`](src/services/task/client), [`src/services/task/`](src/services/task) | Keep task UI, Queries, Commands, and tests in `client/` alongside the feature's schemas, typed API, and PostgreSQL implementation. |
+| [`src/content/docs/`](src/content/docs), [`src/messages/`](src/messages) | Hold localized Markdown guides and Paraglide translation messages. Vite generates `src/paraglide/`; don't edit it directly. |
 
-5. Push the database schema:
+Keep local UI state in component Models, use Queries for server reads, and use Commands for writes. The task workspace keys its query by organization and applies optimistic patches for supported writes. Forms use native controls and Effect Schema; UI components use EffectCN primitives, KrakStack registry and Auth `/html` exports, and Tailwind CSS.
 
-```bash
-bunx drizzle-kit push
-```
+## API and integrations
 
-6. Start the dev server:
+- [Scalar API reference](http://localhost:3000/api/docs) and [OpenAPI spec](http://localhost:3000/api/openapi.json)
+- [REST API guide](http://localhost:3000/docs/api-access) and [permissions reference](http://localhost:3000/docs/permissions). For operations that accept API keys, send the key in the `x-api-key` header.
+- [MCP setup guide](http://localhost:3000/docs/mcp). The `/api/mcp` endpoint exposes read-only GET operations and forwards `x-api-key` for protected tools. It does not support OAuth sign-in.
+- **CLI:** Set `VITE_SITE_URL` and, for protected operations, `KRAKSTACK_TEMPLATE_API_KEY`. Run `bun run cli --help` to discover commands and required inputs.
 
-```bash
-bun --bun run dev
-```
+## Development commands
 
-7. Open [http://localhost:3000](http://localhost:3000)
+| Command | Description |
+| --- | --- |
+| `bun run dev` | Start Vite on port 3000 by default. |
+| `bun run lint` | Run Oxlint. |
+| `bun --bun run test` | Run Vitest. Database tests use a separate `TEST_DATABASE_URL`. |
+| `bun check` | Run TypeScript type checking. |
+| `bun run build` | Build browser assets to `dist/client` and the server handler to `dist/server`. |
+| `bun run start` | Serve the production build via Effect HTTP on `PORT` (default `3000`). |
 
-## Integration guides
+For production, run `bun run build` followed by `bun run start`, or build the included [Dockerfile](Dockerfile). Supply the public `VITE_` settings at build time and server secrets at runtime.
 
-The application serves an English/French MCP guide at `/docs/mcp`, alongside
-the interactive API reference at `/api/docs`. The MCP
-endpoint is `/api/mcp`: it exposes GET operations only and forwards `x-api-key`
-for protected tools. It does not currently provide OAuth sign-in. Use a remote
-Streamable HTTP client supporting protocol `2025-11-25` and secure custom headers.
+## Telemetry
 
-For the CLI, set `VITE_SITE_URL` and, when required,
-`KRAKSTACK_TEMPLATE_API_KEY` in your environment, then discover commands with
-`bun run src/lib/cli-handler.ts --help`. Never commit keys or paste them into
-assistant conversations.
-
-The CLI supports GET, POST, PUT, PATCH, and DELETE operations; check command
-help before making changes. All interfaces retain API authorization checks.
-Consult `/docs/permissions` for key ceilings and `/api/docs` for each operation's
-authentication requirements. For REST operations accepting API keys, send the
-key in the `x-api-key` header.
-
-## Scripts
-
-| Command                 | Description                        |
-| ----------------------- | ---------------------------------- |
-| `bun --bun run dev`     | Start Vite dev server on port 3000 |
-| `bun --bun run build`   | Production build                   |
-| `bun --bun run preview` | Preview production build           |
-| `bun run lint`          | Run Oxlint                         |
-| `bun fmt`               | Run Bun's built-in formatter       |
-| `bun check`             | Run TypeScript type checking       |
-
-## OpenTelemetry and browser analytics
-
-Server telemetry uses `HttpApiOtlp.layer` in `src/lib/api-handler.ts`. Browser
-telemetry runs once per page in the browser entry (`src/app/browser.ts`).
-It sends traces, metrics, and page-view events through the same-origin
-`/api/otel/v1/{traces,metrics,logs}` proxy, not directly to the collector.
-The previous external analytics script is no longer used.
-
-Configure an OTLP/HTTP collector with the server-side variables in `.env.example`:
-
-```dotenv
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-OTEL_SERVICE_NAME=krakstack-template-api
-OTEL_TRACES_EXPORTER=otlp
-OTEL_METRICS_EXPORTER=otlp
-OTEL_LOGS_EXPORTER=otlp
-```
-
-`OTEL_LOGS_EXPORTER=otlp` enables the browser event proxy as well as server log
-export. The collector must route logs to a backend such as Loki to query analytics.
-Browser telemetry uses the service name `krakstack-template-web`. Collector
-credentials belong on the server/collector, never in `VITE_` variables.
-
-With `events: {}`, the registry records `browser.page_view` on startup and each
-pathname change, including back/forward navigation. Same-path, query-only, and
-hash-only changes do not produce additional page views. Each event contains
-`url.path` without query strings or fragments; paths can still contain sensitive
-identifiers. Telemetry creates no cookies or persistent visitor IDs.
-Once auth resolves, browser identity is synchronized
-with the user's ID and active organization ID. Identity is cleared on logout,
-while auth is revalidating, or when auth fails. No names, emails, session tokens,
-or IP addresses are copied into analytics identity. The first page view can be
-anonymous; identity changes only affect future events. Do not also manually
-record page views unless you disable automatic tracking with
-`events: { pageViews: false }`.
-
-For custom events, import `BrowserOtlp` from
-`@krak-stack/registry/opentelemetry/browser` and run
-`BrowserOtlp.track("app.feature.used", { "feature.name": "example" })` as an
-Effect after the browser runtime starts. `BrowserOtlp.identify` (including
-`identify(null)` to clear identity) is synchronized through the auth session atom in the root
-layout. Applications must apply their own consent policy before enabling
-collection. Client-supplied identity is not trusted for authorization or audit
-records. Server code can use `ServerOtlp.track` from
-`@krak-stack/registry/opentelemetry/server` inside
-the existing HTTP runtime. Use stable event names and avoid sensitive properties.
-
-Before exposing the ingestion proxy publicly, apply payload and rate limits at
-your ingress. To verify delivery, navigate between pages, inspect POST requests
-to `/api/otel/v1/logs`, and query the logs backend for `browser.page_view` from
-`krakstack-template-web`. A collector must be running; the template does not
-provision one.
-
-`HttpApiOtlp.layer` includes `ServerOtlp.layer`; do not install a second server
-exporter on the HTTP runtime. The CLI separately provides `ServerOtlp.layer` and
-wraps each execution in a `cli.run` span. HTTP requests, Effect logs, metrics,
-and explicit server events share the long-lived HTTP runtime. Authenticated
-server event calls inherit the auth middleware's user/organization log
-annotations without maintaining global identity state.
-
-Production shutdown handles `SIGINT` and `SIGTERM`: it drains HTTP requests, then
-disposes the HTTP runtime to flush exporters and close scoped resources. Vite
-also disposes the HTTP runtime on hot replacement. CLI runtime disposal flushes
-its exporters when the command completes. Abrupt process termination cannot
-guarantee delivery. `OTEL_SDK_DISABLED=true` disables server export; browser
-collection is configured separately by `BrowserOtlp.layer`.
-
-## Database
-
-Drizzle ORM manages the PostgreSQL schema. The schema is defined in `src/db/schema.ts`.
-
-| Command                     | Description                                  |
-| --------------------------- | -------------------------------------------- |
-| `bunx drizzle-kit push`     | Push schema changes directly to the database |
-| `bunx drizzle-kit generate` | Generate migration files from schema changes |
-| `bunx drizzle-kit migrate`  | Run pending migrations                       |
-| `bunx drizzle-kit studio`   | Open Drizzle Studio (database browser)       |
-
-### Current schema
-
-- **tasks** — `id` (UUID), `title`, `description`, `completed`, `created_at`, `updated_at`
-
-## Project Structure
-
-```
-src/
-├── api.ts                  # Effect HTTP API definition (endpoints & groups)
-├── server.ts               # Effect UI Vite server entry and localized page routes
-├── app/
-│   ├── browser.ts          # Browser mount and public page hydration
-│   ├── public.ts           # Homepage and documentation
-│   ├── auth.ts             # Authentication pages
-│   ├── admin.ts            # Protected workspace shell
-│   ├── api-client.ts       # Typed Effect HTTP client
-│   └── tasks/              # Task component, queries, commands, and form
-├── styles.css              # Tailwind CSS entry point
-├── db/
-│   └── schema.ts           # Drizzle ORM schema definitions
-├── services/
-│   └── task/
-│       ├── index.ts        # Tasks (CRUD operations with Effect)
-│       ├── schema.ts       # Effect Schema validation (Task, CreateTask, UpdateTask)
-│       └── api.builder.ts  # Effect HTTP API handlers wired to Tasks
-├── lib/
-│   ├── api-builder.ts      # Effect Layer wiring (API + handlers + services)
-│   └── api-handler.ts      # Exposes the API and Scalar docs as a Web handler
-├── messages/
-│   ├── en.json             # English translations
-│   └── fr.json             # French translations
-└── paraglide/              # Auto-generated Paraglide runtime (do not edit)
-```
-
-## API Documentation
-
-The Effect HTTP API is served at `/api` with auto-generated docs:
-
-- **Scalar docs**: [http://localhost:3000/api/docs](http://localhost:3000/api/docs)
-- **OpenAPI spec**: [http://localhost:3000/api/openapi.json](http://localhost:3000/api/openapi.json)
-
-### CLI
-
-The generated CLI exposes the same typed HttpApi operations. Set
-`VITE_SITE_URL` and a user API key, then run commands by API group:
-
-```bash
-KRAKSTACK_TEMPLATE_API_KEY=your-key bun run cli -- list
-KRAKSTACK_TEMPLATE_API_KEY=your-key bun run cli -- tasks listTasks
-```
-
-Operation inputs use JSON flags such as `--params`, `--query`, `--headers`,
-and `--body`.
-
-### MCP
-
-The MCP HTTP endpoint is served at `/api/mcp`. It exposes read-only GET
-operations and forwards the request's `x-api-key` header to the typed API
-client:
-
-```text
-http://localhost:3000/api/mcp
-```
-
-### Endpoints
-
-| Method | Path             | Description      |
-| ------ | ---------------- | ---------------- |
-| GET    | `/api/tasks`     | List all tasks   |
-| POST   | `/api/tasks`     | Create a task    |
-| GET    | `/api/tasks/:id` | Get a task by ID |
-| PATCH  | `/api/tasks/:id` | Update a task    |
-| DELETE | `/api/tasks/:id` | Delete a task    |
-
-## Internationalization (i18n)
-
-The app supports **English** and **French** via [Paraglide.js](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) and [inlang](https://inlang.com/).
-
-- Locales are configured in `project.inlang/settings.json`
-- Translation messages live in `src/messages/{locale}.json`
-- URL-based locale detection with patterns like `/en/...` and `/fr/...`
-- API routes (`/api/...`) are excluded from locale routing
-
-The Paraglide runtime in `src/paraglide/` is auto-generated — do not edit it directly.
-
-## Components
-
-Use `@krak-stack/registry/<feature>/html` and `@krak-stack/auth/<feature>/html` for complete features. Use EffectCN primitives with native controls and Effect Schema for forms.
-
-## Building for Production
-
-This branch uses local KrakStack builds. Before installing or building the
-Docker image, put these two Git-ignored archives in `tmp/`:
-
-- `krak-stack-auth-0.6.0-refresh.tgz` from `krakstack-auth/packages/sdk`
-- `krak-stack-registry-0.11.3-docs-toc.tgz` from `krakstack-site/packages/registry`
-
-```bash
-bun run build
-bun run start
-```
-
-The Effect UI Vite plugin writes browser assets to `dist/client` and the server handler to `dist/server`. `bun run start` serves both via Effect HTTP on `PORT` (default `3000`).
-
-## Demo Files
-
-The task CRUD feature serves as a reference implementation. To remove it, delete:
-
-- `src/services/task/`
-- `src/db/schema.ts` (the `tasks` table)
-- `src/api.ts` (the task endpoints)
-- `src/lib/api-builder.ts`, `src/lib/api-client.ts`, `src/lib/api-handler.ts`
-
-Then update the workspace in `src/app/admin.ts` and the homepage in `src/app/public.ts` with your own content.
+Server telemetry is configured in [`src/lib/api-handler.ts`](src/lib/api-handler.ts); browser events and web vitals are configured in [`src/app/telemetry.ts`](src/app/telemetry.ts). To export telemetry, supply an OTLP/HTTP collector using the `OTEL_*` settings in [`.env.example`](.env.example). The template does not provision a collector. Review consent requirements and apply payload and rate limits before exposing browser ingestion publicly.

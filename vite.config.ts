@@ -3,7 +3,8 @@ import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { fileURLToPath, URL } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { plugin as effectUi } from "effect/ui/html/HtmlServerVite";
-import { DevToolsVite } from "@effect/ui-devtools/node";
+import { markdown } from "effect/ui/html/MarkdownVite";
+import { DocsFrontmatter } from "./src/lib/app-docs.ts";
 
 const config = defineConfig({
   resolve: {
@@ -26,6 +27,7 @@ const config = defineConfig({
     port: Number(process.env.PORT) || 3000,
   },
   plugins: [
+    markdown({ frontmatter: DocsFrontmatter }),
     paraglideVitePlugin({
       project: "./project.inlang",
       outdir: "./src/paraglide",
@@ -44,7 +46,6 @@ const config = defineConfig({
     }),
     tailwindcss(),
     effectUi({ entry: "/src/server.ts", serverOutDir: "dist/server" }),
-    DevToolsVite.plugin({ port: 4775, overlay: { webMcp: false } }),
   ],
 });
 

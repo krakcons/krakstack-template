@@ -3,69 +3,39 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HtmlServer } from "effect/ui/html";
 import { document } from "virtual:effect/ui/document";
 import { paraglideMiddleware } from "./paraglide/server.js";
-import { getLocale, localizeHref } from "./paraglide/runtime.js";
-import { m } from "./paraglide/messages.js";
-import { DocsPage, HomePage } from "./app/public";
-import { NotFoundPage } from "./app/not-found";
-import { isAdminPage, isAuthPage, pageLocation } from "./app/routes";
+import { localizeHref } from "./paraglide/runtime.js";
+import { App, type AppProps } from "./app/app";
+import { pageLocation } from "./app/routes";
 import { resolveDocsRoute } from "./lib/app-docs.server";
 
-const escapeHtml = (text: string) => text.replaceAll("&", "&amp;")
-  .replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-
-const renderHead = (head: Extract<Awaited<ReturnType<typeof resolveDocsRoute>>, { data: object }>["head"]) =>
-  head.meta.map((tag) => tag.title !== undefined ? `<title>${escapeHtml(tag.title)}</title>`
-    : tag.content === undefined ? ""
-    : `<meta ${tag.name ? `name="${escapeHtml(tag.name)}"` : `property="${escapeHtml(tag.property ?? "")}"`} content="${escapeHtml(tag.content)}">`)
-    .concat(head.links.map((link) => {
-      const lang = "hrefLang" in link ? link.hrefLang : undefined;
-      return `<link rel="${escapeHtml(link.rel)}" href="${escapeHtml(link.href)}"${lang ? ` hreflang="${escapeHtml(lang)}"` : ""}>`;
-    })).join("");
-
 const page = (req: Request) => paraglideMiddleware(req, async ({ locale }) => {
-  const { pathname, search } = pageLocation(req.url);
-  const props = { pathname, search };
-  const title = `<title>${escapeHtml(`${m.home_brand()} ${m.app_name()}`)}</title>`;
-  const render = (rendered?: HtmlServer.Rendered<unknown>, status = 200, head = title) => new Response(document({
-    html: rendered?.html ?? "",
-    state: rendered?.state ?? {},
-    model: null,
-    failures: [],
-    htmlAttributes: `lang="${getLocale()}"`,
-    bodyAttributes: "",
-    head: head + (rendered?.head ?? ""),
-  }), {
+  const { route, pathname, search } = pageLocation(req.url);
+  const render = async (props: typeof AppProps.Type, status = 200) => new Response(document(
+    await Effect.runPromise(HtmlServer.renderToHtml(App, props, { includeProps: true })),
+  ), {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "private, no-store",
     },
   });
-  if (pathname === "/auth") {
+  if (route._tag === "LegacyAuth") {
     return new Response(null, {
       status: 302,
       headers: { Location: localizeHref(`/sign-in${search}`, { locale }) },
     });
   }
-  if (isAuthPage(pathname) || isAdminPage(pathname)) return render();
-  if (pathname === "/") {
-    return render(await Effect.runPromise(HtmlServer.renderToHtml(HomePage, props)));
-  }
-  if (pathname === "/docs" || pathname.startsWith("/docs/")) {
-    const result = await resolveDocsRoute(pathname, locale, search);
+  if (route._tag === "Docs") {
+    const result = resolveDocsRoute(pathname, locale, search);
     if (result.status === 301) {
       return new Response(null, {
         status: 301,
         headers: { Location: localizeHref(`${result.location}${search}`, { locale }) },
       });
     }
-    return render(
-      await Effect.runPromise(HtmlServer.renderToHtml(DocsPage, result.data, { includeProps: true })),
-      result.status,
-      renderHead(result.head),
-    );
+    return render({ route, docs: result.data }, result.status);
   }
-  return render(await Effect.runPromise(HtmlServer.renderToHtml(NotFoundPage, {})), 404);
+  return render({ route }, route._tag === "NotFound" ? 404 : 200);
 });
 
 // Only API requests initialize the database and API handler. Tie that

@@ -15,6 +15,7 @@ import { Effect, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { AppLocaleSwitcher } from "@/components/app-locale-switcher/html";
 import { m } from "@/paraglide/messages";
 import { getLocale, localizeHref } from "@/paraglide/runtime";
 import { safeAuthReturnPath } from "./auth-location";
@@ -29,7 +30,7 @@ import {
   Redirect,
   RouteProps,
 } from "./auth-provider";
-import { AppLocaleSwitcher } from "./switchers";
+import { pageHead } from "./page-head";
 
 const redirectKeys = ["callbackURL", "redirect", "redirectTo", "returnTo"];
 const safeSearch = (value: string) => {
@@ -217,6 +218,7 @@ const AuthPageView = Html.component({
 }).make({
   init: () => null,
   update: () => null,
+  head: pageHead,
   view: (h) => KrakstackProvider(h, {
     props: localeProps(),
     view: () => AuthProvider(h, {

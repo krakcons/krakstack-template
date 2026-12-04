@@ -1,11 +1,6 @@
 import { Effect, Fiber, Layer, Schema } from "effect";
-import { BrowserHost, HtmlHydrate } from "effect/ui/html";
-import { AdminPage } from "./admin";
-import { AuthPage } from "./auth";
-import { HomePage, DocsPage } from "./public";
-import { DocsPageData } from "@/lib/app-docs";
-import { NotFoundPage } from "./not-found";
-import { isAdminPage, isAuthPage, pageLocation } from "./routes";
+import { HtmlHydrate } from "effect/ui/html";
+import { App } from "./app";
 import { browserTelemetry } from "./telemetry";
 
 const stateSchema = Schema.fromJsonString(
@@ -19,21 +14,22 @@ const stateSchema = Schema.fromJsonString(
   ),
 ).annotate({ identifier: "AppHydrationState" });
 
-const mount = (container: HTMLElement): Layer.Layer<never> => {
-  const props = pageLocation(location.href);
-  if (isAdminPage(props.pathname)) return BrowserHost.mount(AdminPage, props, container);
-  if (isAuthPage(props.pathname)) return BrowserHost.mount(AuthPage, props, container);
-  const state = Schema.decodeSync(stateSchema)(document.getElementById("state")?.textContent ?? "{}");
-  if (props.pathname === "/") return HtmlHydrate.hydrate(HomePage, props, container, state);
-  if (props.pathname === "/docs" || props.pathname.startsWith("/docs/")) {
-    const data = Schema.decodeUnknownSync(DocsPageData)(state["~props"]);
-    return HtmlHydrate.hydrate(DocsPage, data, container, state);
-  }
-  return HtmlHydrate.hydrate(NotFoundPage, {}, container, state);
-};
-
 const container = document.getElementById("app");
 if (container) {
-  const fiber = Layer.launch(Layer.mergeAll(browserTelemetry, mount(container))).pipe(Effect.runFork);
+  const state = Schema.decodeSync(stateSchema)(document.getElementById("state")?.textContent ?? "{}");
+  const page = HtmlHydrate.hydrate(App, HtmlHydrate.decodeProps(App, state), container, state);
+  const app = Layer.mergeAll(browserTelemetry, page);
+  const fiber = Layer.launch(
+    import.meta.env.DEV
+      ? app.pipe(Layer.provide(Layer.unwrap(
+          Effect.promise(() => import("@effect/ui-devtools")).pipe(
+            Effect.map(({ DevTools }) => DevTools.layer({
+              server: "http://127.0.0.1:4774",
+              webMcp: false,
+            })),
+          ),
+        )))
+      : app,
+  ).pipe(Effect.runFork);
   import.meta.hot?.dispose(() => { Effect.runFork(Fiber.interrupt(fiber)); });
 }

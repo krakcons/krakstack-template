@@ -10,8 +10,6 @@ section: reference
 type: reference
 ---
 
-# Autorisations
-
 Cette référence est générée à partir du même catalogue d'accès que celui utilisé par l'application à l'exécution.
 
 ## Les plafonds limitent les attributions

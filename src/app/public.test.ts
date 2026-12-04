@@ -8,6 +8,7 @@ it.effect("uses localized docs links in the mobile drawer and searches body text
   Effect.gen(function* () {
     yield* TestMediaQueries.set("(min-width: 48rem)", false);
     const play = yield* HtmlPlay.make(DocsPage, {
+      origin: "https://docs.example.test",
       pathname: "/docs",
       search: "",
       locale: "fr",

@@ -28,8 +28,8 @@ import { Html } from "effect/ui/html";
 import { AlertDialog, Dialog } from "effect/ui/kit";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
-import { TaskSchema, CreateTaskSchema } from "@/services/task/schema";
-import { appApiClient } from "../api-client";
+import { appApiClient } from "@/lib/api-client";
+import { TaskSchema, CreateTaskSchema } from "../schema";
 import { taskDialogButtons, TaskFields, taskFields, taskPayload } from "./form";
 
 const Editor = UiSchema.TaggedEnum({
@@ -85,7 +85,7 @@ class Tasks extends Query.Service<Tasks>()("Workspace/Tasks", {
 const RefreshTasks = Command.make("Workspace/RefreshTasks", { args: organizationArgs },
   (args) => Tasks.invalidate(args).pipe(Effect.as(Component.noop)));
 
-class MutateTask extends Command.Service<MutateTask>()("Workspace/MutateTask", {
+export class MutateTask extends Command.Service<MutateTask>()("Workspace/MutateTask", {
   args: {
     ...organizationArgs,
     operation: Operation,
@@ -335,8 +335,8 @@ export const WorkspaceTasks = Html.component({
               .class("text-sm text-destructive")
               .attr("role", "alert")
               .children(m.tasks_mutation_error()),
-          // The site tarball widens DataTable's requirements to any; its HTML
-          // implementation has no service requirements beyond the host.
+          // SAFETY: The registry declaration widens the HTML DataTable's host-only
+          // requirements to any. The table uses no additional app services.
           DataTable(h, {
             props: {
               label: m.admin_title(),

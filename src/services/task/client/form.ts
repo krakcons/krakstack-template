@@ -5,7 +5,7 @@ import { Schema } from "effect";
 import type { Html } from "effect/ui/html";
 import { Field } from "effect/ui/kit";
 import { m } from "@/paraglide/messages";
-import { CreateTaskSchema } from "@/services/task/schema";
+import { CreateTaskSchema } from "../schema";
 
 export const TaskFields = Schema.Struct({
   title: Schema.String,

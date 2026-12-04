@@ -8,10 +8,12 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Bot, Braces, ListTodo } from "@krak-stack/registry/lucide-effect";
+import { AppLocaleSwitcher } from "@/components/app-locale-switcher/html";
+import { AppThemeSwitcher } from "@/components/app-theme-switcher/html";
 import { m } from "@/paraglide/messages";
 import { getLocale, localizeHref } from "@/paraglide/runtime";
+import { TasksPage } from "@/services/task/client/workspace";
 import { authLoginUrl } from "./auth-location";
-import { TasksPage } from "./tasks/workspace";
 import {
   AuthFailure,
   AuthLoading,
@@ -23,7 +25,7 @@ import {
   Redirect,
   RouteProps,
 } from "./auth-provider";
-import { AppLocaleSwitcher, AppThemeSwitcher } from "./switchers";
+import { pageHead } from "./page-head";
 
 const AdminMessage = UiSchema.TaggedEnum({
   SignedOut: { href: Schema.String },
@@ -80,7 +82,7 @@ const Workspace = Html.component({
       props: { groups, currentPath, locale },
       slots: {
         sidebarHeader: OrganizationSwitcher(h, {
-          props: { locale, className: "w-full", side: "right" },
+          props: { locale, className: "w-full admin-organization-trigger", side: "right" },
         }),
         headerActions: [
           AppThemeSwitcher(h, { props: {} }),
@@ -107,6 +109,7 @@ const AdminPageView = Html.component({
 }).make({
   init: () => null,
   update: () => null,
+  head: pageHead,
   view: (h) => KrakstackProvider(h, {
     props: localeProps(),
     view: () => AuthProvider(h, {

@@ -10,8 +10,6 @@ section: start
 type: concept
 ---
 
-# Documentation
-
 Consultez ces guides pour comprendre le comportement public de l'application et sa configuration à l'exécution.
 
 ## Référence des autorisations

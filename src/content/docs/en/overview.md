@@ -10,8 +10,6 @@ section: start
 type: concept
 ---
 
-# Documentation
-
 Use these guides to understand the template's public application behavior and runtime configuration.
 
 ## Authorization reference

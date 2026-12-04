@@ -11,7 +11,7 @@ export const docsSiteName = "KrakStack";
 export const docsGithubUrl = "https://github.com/krakcons/krakstack-template";
 export const docsSections = ["start", "reference", "integration"] as const;
 
-export const DocsFrontmatter = Schema.Struct({
+const DocsFields = Schema.Struct({
   slug: Schema.NonEmptyString,
   path: Schema.NonEmptyString,
   title: Schema.NonEmptyString,
@@ -23,8 +23,11 @@ export const DocsFrontmatter = Schema.Struct({
   type: Schema.Literals(["concept", "tutorial", "how-to", "reference", "runbook"]),
   createdAt: Schema.optionalKey(Schema.String),
   updatedAt: Schema.optionalKey(Schema.String),
-  legacySlugs: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
-  tags: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+});
+
+export const DocsFrontmatter = Schema.Struct({
+  ...DocsFields.fields,
+  order: Schema.NumberFromString.check(Schema.isFinite()),
 }).annotate({ identifier: "DocsFrontmatter" });
 
 const DocsHeading = Schema.Struct({
@@ -55,7 +58,7 @@ export const matchesDocsSearch = (query: string) => {
 };
 
 export const AppDocsPage = Schema.Struct({
-  ...DocsFrontmatter.fields,
+  ...DocsFields.fields,
   sourceFile: Schema.String,
   headings: Schema.Array(DocsHeading),
   document: Markdown.Document,
@@ -63,6 +66,7 @@ export const AppDocsPage = Schema.Struct({
 export type AppDocsPage = typeof AppDocsPage.Type;
 
 export const DocsPageData = Schema.Struct({
+  origin: Schema.String,
   pathname: Schema.String,
   search: Schema.String,
   locale: DocsLocale,

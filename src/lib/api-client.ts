@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
-import { Api } from "../api";
+import { Api } from "@/api";
 
 export const appApiClient = Effect.suspend(() =>
   HttpApiClient.make(Api, {

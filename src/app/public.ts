@@ -2,19 +2,22 @@ import { ProjectAccessMatrix } from "@krak-stack/auth/project-access-matrix/html
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
 import { CodeBlock } from "@krak-stack/registry/code-block/html";
 import { DocsArticle, DocsLayout } from "@krak-stack/registry/docs/html";
+import { createSeo } from "@krak-stack/registry/seo";
 import {
   BookOpen, Bot, Braces, LayoutDashboard, ShieldCheck,
 } from "@krak-stack/registry/lucide-effect";
 import { Option, Schema } from "effect";
-import { Component, UiSchema } from "effect/ui";
-import { Html, Markdown } from "effect/ui/html";
+import { Component, Head, UiSchema } from "effect/ui";
+import { Html, HtmlHead, Markdown } from "effect/ui/html";
 
-import { DocsPageData, docsBasePath, docsGithubUrl, docsSiteName } from "@/lib/app-docs";
+import { AppLocaleSwitcher } from "@/components/app-locale-switcher/html";
+import { AppThemeSwitcher } from "@/components/app-theme-switcher/html";
+import { DocsPageData, docsBasePath, docsGithubUrl, docsLocales, docsSiteName } from "@/lib/app-docs";
 import { m } from "@/paraglide/messages";
 import { getLocale, localizeHref } from "@/paraglide/runtime";
 import { Access, getAccessLabels } from "@/services/auth/access";
 import { NavigateDocument } from "./auth-provider";
-import { AppLocaleSwitcher, AppThemeSwitcher } from "./switchers";
+import { pageHead } from "./page-head";
 
 const linkClass = "hover:text-foreground rounded-sm text-muted-foreground underline-offset-4 hover:underline";
 const controlClass = "inline-flex h-10 shrink-0 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
@@ -30,21 +33,15 @@ const brand = <Msg>(h: Html.H<Msg>, label: string, subtitle: string, href: strin
     slots: { icon: LayoutDashboard(h, { size: 16 }) },
   }));
 
-const HomePageProps = Schema.Struct({
-  pathname: Schema.String,
-  search: Schema.String,
-}).annotate({ identifier: "HomePageProps" });
-export type HomePageProps = typeof HomePageProps.Type;
-
 export const HomePage = Html.component({
   name: "HomePage",
-  props: HomePageProps,
   model: Schema.Null,
   message: Schema.Never,
   restore: false,
 }).make({
   init: () => null,
   update: () => null,
+  head: pageHead,
   view: (h) => {
     const locale = getLocale();
     const admin = localizeHref("/admin", { locale });
@@ -115,6 +112,29 @@ const DocsMessage = UiSchema.TaggedEnum({
   SearchSelected: { href: Schema.String },
 }).annotate({ identifier: "DocsMessage" });
 
+const docsHead = ({ locale, origin, page }: DocsPageData): ReadonlyArray<HtmlHead.Entry> => {
+  const { meta, links } = createSeo({ origin, locales: docsLocales, defaultLocale: "en", siteName: docsSiteName })({
+    title: `${page?.title ?? m.docs_permissions_nav_label({}, { locale })} | ${docsSiteName}`,
+    description: page?.description ?? m.docs_description({}, { locale }),
+    path: page?.path ?? docsBasePath,
+    locale,
+    type: "article",
+  });
+  return [
+    HtmlHead.lang(locale),
+    ...meta.flatMap((tag): ReadonlyArray<HtmlHead.Entry> => {
+      if (tag.title !== undefined) return [Head.title(tag.title)];
+      if (tag.content === undefined) return [];
+      if (tag.name !== undefined) return [HtmlHead.meta({ name: tag.name, content: tag.content })];
+      return [HtmlHead.meta({ property: tag.property, content: tag.content })];
+    }),
+    ...links.map((link) => {
+      const hreflang = "hrefLang" in link ? link.hrefLang : undefined;
+      return HtmlHead.link({ rel: link.rel, href: link.href, hreflang, key: hreflang });
+    }),
+  ];
+};
+
 export const DocsPage = Html.component({
   name: "DocsPage",
   props: DocsPageData,
@@ -123,6 +143,7 @@ export const DocsPage = Html.component({
   restore: false,
 }).make({
   init: () => null,
+  head: ({ props }) => docsHead(props),
   update: {
     SearchSelected: ($, { href }) => $.props.sections.some(({ pages }) => pages.some((page) =>
       localizeHref(page.path, { locale: $.props.locale }) === href

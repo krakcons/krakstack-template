@@ -236,3 +236,13 @@
   --tw-prose-th-borders: var(--border);
   --tw-prose-td-borders: var(--border);
 }
+@layer utilities {
+  /* SidebarLayout puts the collapsed state on the nav body, not the header slot. */
+  nav:has(> [data-collapsible="icon"]) .admin-organization-trigger {
+    @apply size-8 justify-start gap-0 p-0!;
+  }
+
+  nav:has(> [data-collapsible="icon"]) .admin-organization-trigger :is([data-slot="app-brand-content"], [data-slot="app-brand"] + svg) {
+    @apply hidden;
+  }
+}

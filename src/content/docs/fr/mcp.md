@@ -10,8 +10,6 @@ section: integration
 type: how-to
 ---
 
-# MCP
-
 Le serveur MCP (Model Context Protocol) expose des outils générés à partir des opérations GET de l'API via Streamable HTTP. Il prend en charge la version `2025-11-25` du protocole. Les outils ne contournent ni l'authentification ni les autorisations de l'API.
 
 ## Connecter un client

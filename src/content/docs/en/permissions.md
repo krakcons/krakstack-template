@@ -10,8 +10,6 @@ section: reference
 type: reference
 ---
 
-# Permissions
-
 This reference is generated from the same access catalog used by the application at runtime.
 
 ## Ceilings limit grants

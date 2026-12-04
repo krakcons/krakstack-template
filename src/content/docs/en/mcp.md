@@ -10,8 +10,6 @@ section: integration
 type: how-to
 ---
 
-# MCP
-
 The Model Context Protocol (MCP) server exposes tools generated from the API's GET operations over Streamable HTTP. It supports protocol version `2025-11-25`. Tools do not bypass the underlying API's authentication or permissions.
 
 ## Connect a client

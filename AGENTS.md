@@ -18,41 +18,56 @@
 
 ## Architecture
 
-The application is divided into two areas: frontend and backend.
-
 ### Frontend
 
-- Effect UI HTML with the Effect UI Vite plugin and localized document navigation.
-- EffectCN primitives and KrakStack registry/auth HTML components.
+- Effect UI HTML with the Effect UI Vite plugin. The server renders the shared `App` per request, the browser hydrates it, and navigation uses localized document URLs.
+- Compose with KrakStack registry and Auth `<feature>/html` exports and EffectCN primitives before creating app-owned components.
 - Native form controls and Effect Schema validation; no Effect Form dependency in app code.
-- Effect service state for data loading and mutations.
 - Prefer existing app form, table, dialog, and data-fetching patterns before adding new abstractions.
+
+### Shared components
+
+Keep page composition in `src/app/` and service-specific UI in `src/services/<name>/client/`. Put app-owned UI shared across features in `src/components/`, using kebab-case names for files and folders. Don't move code into shared components just because it can be extracted.
+
+Keep HTML-only components in one file by default, even when several pages use them. Server rendering and browser hydration use the same HTML renderer and don't require separate files. Use the registry-style split when multiple renderers (such as HTML and native) need to share behavior, or when schemas or logic already have a separate consumer:
+
+| File | Responsibility |
+| --- | --- |
+| `schema.ts` | Effect schemas and inferred types for props, Model, messages, and emitted events as needed. No renderer imports. |
+| `index.ts` | Component options and behavior (`init`, `update`, and component-owned Commands); no HTML, child rendering, or imports from `html.ts`. |
+| `html.ts` | Public Effect UI HTML entry: assemble `Html.component`, render the view, compose children and slots, map emitted events, and provide component-specific Layers with `Component.provide`. |
+
+Import directly from the component's module, or from `@/components/<name>/html` when it is split. Keep split dependencies one way: `html.ts` → `index.ts` → `schema.ts`; `html.ts` may also import `schema.ts`. Shared components don't import pages, feature UI, or backend implementations. Pass feature-specific values as props and report interactions through events. Browser APIs such as `window`, `document`, and `localStorage` belong in browser-safe effects, not at module scope or in a view that runs during SSR.
+
+The [`app-locale-switcher`](src/components/app-locale-switcher) and [`app-theme-switcher`](src/components/app-theme-switcher) show what the split looks like; they are not the default for new components. Don't add empty files or reorganize installed EffectCN primitives to match this layout.
 
 ### Client State And Mutations
 
 - Keep local state in component Models, server reads in Effect UI Queries, and mutations in Commands.
+- Keep Commands with the component that runs them. If multiple components need the same write, share the service operation, not a global Commands folder. Provide long-lived services at the component that owns their lifetime.
 - Key queries by organization when data is tenant-scoped.
 - Use `Query.patch` through a command's `optimistic` option when the result is predictable. Let Effect UI roll back failures and refetch the authoritative entry. For other writes, declare explicit invalidation targets.
 
 ### Backend
 
 - Effect application services.
-- Effect Postgres and Drizzle ORM for database access.
+- Effect SQL and `@effect/sql-pg` for PostgreSQL access and migrations.
 - Effect HttpApi, HttpServer, OpenAPI, and OpenTelemetry for API and runtime concerns.
 - Effect durable workflows for long-running, retryable, or resumable orchestration.
 
 ## Folder Structure
 
 - `public/` contains static assets.
-- `scripts/` contains build and utility scripts.
 - `tmp/` contains local temporary files that should not be committed.
-- `src/app/` contains the HTML pages, shared UI and browser entry.
+- `src/app/` contains the root component, typed routes, page composition, and browser entry.
+- `src/components/` contains app-owned shared UI and installed EffectCN primitives.
+- `src/content/docs/` contains localized Markdown guides compiled by Effect UI's Vite Markdown plugin.
 - `src/server.ts` is the Effect UI Vite plugin's HTTP route entry.
-- `src/db/` contains Drizzle schema definitions.
+- `src/db/` contains PostgreSQL migrations, applied when the API initializes.
 - `src/lib/` contains shared utilities.
 - `src/messages/` contains i18n source files.
 - `src/paraglide/` contains generated i18n runtime. Do not edit directly.
-- `src/services/` contains Effect service definitions, API handlers, schemas, and client state.
+- `src/services/` contains Effect services, domain schemas, API contracts and handlers, and feature-owned client code in `client/` subfolders.
 - `src/api.ts` defines the root Effect API.
 
 ## Code Practices
@@ -88,7 +103,7 @@ A typical service should use this structure:
 - `src/services/<name>/workflows.ts` defines versioned durable workflows and their activity orchestration.
 - `src/services/<name>/api.group.ts` defines the HttpApiGroup contract.
 - `src/services/<name>/api.builder.ts` wires the service into the root API with auth and error mapping.
-- `src/app/<feature>/` owns client-side components, forms, Queries, and Commands.
+- `src/services/<name>/client/` owns feature UI, forms, Queries, Commands, and their tests. Client code can import shared schemas and typed API contracts, but must not import server implementations or database layers.
 
 Service methods should accept object inputs, scope by the current user or tenant where applicable, and avoid exposing cross-tenant data.
 
@@ -96,7 +111,7 @@ Service methods should accept object inputs, scope by the current user or tenant
 
 Use Effect durable workflows for operations that must survive interruption, retry individual steps, resume later, or coordinate multiple services over time.
 
-- Define the shared `ClusterWorkflowEngine` layer in `src/services/workflow.ts` and provide its database and runner dependencies at the application composition root.
+- When adding durable workflows, define the shared `ClusterWorkflowEngine` layer in `src/services/workflow.ts` and provide its database and runner dependencies at the application composition root.
 - Define service-owned workflows in `src/services/<name>/workflows.ts` with `Workflow.make(...)` and export their `toLayer(...)` implementation.
 - Version workflow and activity names, such as `CreateExampleV1` and `PersistExampleV1`. Treat persisted workflow names and payload schemas as compatibility boundaries.
 - Give every workflow a stable idempotency key derived from a caller-provided request or domain identifier.
@@ -110,14 +125,8 @@ Use Effect durable workflows for operations that must survive interruption, retr
 - Define the root API in `src/api.ts`.
 - Merge service API groups into the root API with `.add(...)`.
 - Keep OpenAPI annotations on the root API.
-- OpenAPI documentation is served at `/api/docs`.
-- MCP server support is served at `/api/mcp` and should use `@krak-stack/httpapi-mcp`.
-- CLI support should use `@krak-stack/httpapi-cli`.
-
-## Tooling
-
-- Use KrakStack Components where possible and keep installed registry components current.
-- Prefer KrakStack's `<feature>/html` exports for registry and auth components; use EffectCN for primitives.
+- Serve interactive Scalar docs at `/api/docs` and the OpenAPI spec at `/api/openapi.json`.
+- Use `@krak-stack/registry/httpapi/toolkit` for the read-only MCP endpoint at `/api/mcp` and `@krak-stack/registry/httpapi/cli` for the CLI. Keep the API's authorization checks in force for both.
 
 ## Testing
 
@@ -132,12 +141,14 @@ Use Effect durable workflows for operations that must survive interruption, retr
 
 - Match checks to risk; do not run everything by default. Run focused tests for behavior changes and broader suites only when needed.
 - Documentation-only changes need no application tests or type checks. For copy or presentation changes, use formatting, compilation checks, or visual review only when useful.
-- Use Bun 1.4.3's `bun check` command for TypeScript changes when practical; scope `bun lint` and `bun fmt` to changed files when supported and avoid unrelated churn.
+- Use `bun check` for TypeScript changes when practical; scope `bun run lint` and `bun fmt` to changed files when supported and avoid unrelated churn. See the [README](README.md) for the pinned Bun version and local dependencies.
 - Report checks run and blockers; never imply unrun checks passed.
 
 ## Examples
 
-KrakStack examples are the canonical architecture reference for this project. Prefer the configured `krakstack` project reference. If it is unavailable, use `https://github.com/krakcons/krakstack/tree/main/src/agent-examples`.
+For Effect UI, start with the `effect` project reference: [`ai-docs/src/90_ui/02_composition`](https://github.com/Effect-TS/effect/tree/main/ai-docs/src/90_ui/02_composition) covers project structure, child composition, and Layer ownership; [`ai-docs/src/90_ui/09_server`](https://github.com/Effect-TS/effect/tree/main/ai-docs/src/90_ui/09_server) covers SSR and hydration. Follow Effect's ownership boundaries and the KrakStack registry's file naming above; don't copy the upstream example's entire folder layout.
+
+For service and API conventions, prefer the configured `krakstack` project reference. If it is unavailable, use [`src/agent-examples`](https://github.com/krakcons/krakstack/tree/main/src/agent-examples).
 
 Before implementing or substantially refactoring one of the areas below, read the corresponding KrakStack example and the nearest equivalent implementation in this repository.
 
