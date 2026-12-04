@@ -4,7 +4,16 @@ import {
 } from "@krak-stack/registry/data-table/html";
 import { Button } from "@/components/effectcn/button";
 import {
+  AlertDialogBackdrop,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogPopup,
+  AlertDialogTitle,
+  AlertDialogViewport,
+} from "@/components/effectcn/alert-dialog";
+import {
   DialogBackdrop,
+  DialogCloseIcon,
   DialogDescription,
   DialogHeader,
   DialogPopup,
@@ -16,7 +25,7 @@ import { Effect, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Query, UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { Dialog } from "effect/ui/kit";
+import { AlertDialog, Dialog } from "effect/ui/kit";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { TaskSchema, CreateTaskSchema } from "@/services/task/schema";
@@ -29,6 +38,15 @@ const Editor = UiSchema.TaggedEnum({
   Delete: { task: TaskSchema },
 });
 
+const hasUnsavedChanges = (
+  editor: typeof Editor.Type | null,
+  fields: typeof TaskFields.Type,
+) =>
+  (editor?._tag === "Create" || editor?._tag === "Edit") &&
+  (fields.title !== (editor._tag === "Edit" ? editor.task.title : "") ||
+    fields.description !==
+      (editor._tag === "Edit" ? (editor.task.description ?? "") : ""));
+
 const Operation = UiSchema.TaggedEnum({
   Create: { payload: CreateTaskSchema },
   Edit: { id: Schema.String, payload: CreateTaskSchema },
@@ -39,6 +57,8 @@ const Operation = UiSchema.TaggedEnum({
 const Message = UiSchema.TaggedEnum({
   Create: {},
   Close: {},
+  KeepEditing: {},
+  Discard: {},
   Input: {
     name: Schema.Literals(["title", "description"]),
     value: Schema.String,
@@ -138,7 +158,7 @@ const mutateTask = (organizationId: string, operation: typeof Operation.Type) =>
     Command.afterRefetch("5 seconds"),
   );
 
-const WorkspaceTasks = Html.component({
+export const WorkspaceTasks = Html.component({
   name: "TasksPage",
   props: Schema.Struct({ organizationId: Schema.String }),
   model: Schema.Struct({
@@ -147,6 +167,7 @@ const WorkspaceTasks = Html.component({
     pending: Schema.Boolean,
     invalid: Schema.Boolean,
     failed: Schema.Boolean,
+    confirmingDiscard: Schema.Boolean,
   }),
   message: Message,
   queries: {
@@ -160,6 +181,7 @@ const WorkspaceTasks = Html.component({
     pending: false,
     invalid: false,
     failed: false,
+    confirmingDiscard: false,
   }),
   update: {
     Create: ($) =>
@@ -174,11 +196,13 @@ const WorkspaceTasks = Html.component({
     Close: ($) =>
       $.model.pending
         ? $.model
-        : $.evolve({
-            editor: null,
-            invalid: false,
-            failed: false,
-          }),
+        : hasUnsavedChanges($.model.editor, $.model.fields)
+          ? $.evolve({ confirmingDiscard: true })
+          : $.evolve({ editor: null, invalid: false, failed: false }),
+    KeepEditing: ($) => $.evolve({ confirmingDiscard: false }),
+    Discard: ($) => $.model.confirmingDiscard
+      ? $.evolve({ editor: null, confirmingDiscard: false, invalid: false, failed: false })
+      : $.model,
     Input: ($, { name, value }) =>
       $.model.pending
         ? $.model
@@ -265,26 +289,25 @@ const WorkspaceTasks = Html.component({
     const editor = model.editor;
     const deleting = editor?._tag === "Delete";
     const editing = editor?._tag === "Edit";
-    const dirty =
-      (editor?._tag === "Create" || editing) &&
-      (model.fields.title !== (editing ? editor.task.title : "") ||
-        model.fields.description !==
-          (editing ? (editor.task.description ?? "") : ""));
+    const dirty = hasUnsavedChanges(editor, model.fields);
     const title = deleting
       ? m.tasks_delete_title()
       : editing
         ? m.tasks_edit_title()
         : m.tasks_create_title();
     return Dialog(h, {
-      props: { open: editor !== null, disablePointerDismissal: true },
+      props: {
+        open: editor !== null,
+        disablePointerDismissal: deleting || model.pending,
+      },
       onEmit: (event) =>
         event._tag === "RequestedClose"
-          ? Message.Close()
+          ? deleting || model.confirmingDiscard ? undefined : Message.Close()
           : event._tag === "RequestedOpen"
             ? Message.Create()
             : undefined,
       view: (dialog): View.Content<typeof Message.Type, never> =>
-        h.section.class("grid min-w-0 gap-6").children(
+        h.section.class("grid min-w-0 gap-4").children(
           UnsavedChangesGuard(h, {
             props: { dirty, locale: getLocale(), protectBeforeUnload: true },
           }),
@@ -294,11 +317,6 @@ const WorkspaceTasks = Html.component({
               h.div
                 .class("space-y-1")
                 .children(
-                  h.span
-                    .class(
-                      "inline-flex rounded-full border px-2 py-0.5 text-xs",
-                    )
-                    .children(m.admin_badge()),
                   h.h1
                     .class("text-2xl font-semibold tracking-tight")
                     .children(m.admin_title()),
@@ -404,6 +422,10 @@ const WorkspaceTasks = Html.component({
                   })
                     .attr("role", deleting ? "alertdialog" : "dialog")
                     .children(
+                      !deleting && DialogCloseIcon(h, dialog, {
+                        label: m.tasks_close(),
+                        disabled: model.pending,
+                      }),
                       DialogHeader(h).children(
                         DialogTitle(h, dialog).children(title),
                         DialogDescription(h, dialog).children(
@@ -453,6 +475,35 @@ const WorkspaceTasks = Html.component({
                                 : m.tasks_create(),
                           }),
                         ),
+                      AlertDialog(h, {
+                        props: { open: model.confirmingDiscard },
+                        onEmit: {
+                          RequestedClose: () => Message.KeepEditing(),
+                          RequestedOpen: () => undefined,
+                          Settled: () => undefined,
+                        },
+                        view: (confirmation) =>
+                          h.div.children(confirmation.portal(h.div)?.children(
+                            AlertDialogBackdrop(h, confirmation)?.class("z-[60]"),
+                            AlertDialogViewport(h, confirmation).class("z-[60]").children(
+                              AlertDialogPopup(h, confirmation).children(
+                                AlertDialogTitle(h, confirmation).children(m.tasks_discard_title()),
+                                AlertDialogDescription(h, confirmation).children(m.tasks_discard_description()),
+                                AlertDialogFooter(h).children(
+                                  Button(h, {
+                                    variant: "outline",
+                                    element: confirmation.initialFocus(h.button),
+                                    onPress: Message.KeepEditing(),
+                                  }).children(m.tasks_keep_editing()),
+                                  Button(h, {
+                                    variant: "destructive",
+                                    onPress: Message.Discard(),
+                                  }).children(m.tasks_discard()),
+                                ),
+                              ),
+                            ),
+                          )),
+                      }),
                     ),
                 ),
           ),

@@ -8,7 +8,10 @@
     "module": "preserve",
     "moduleDetection": "force",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@effect/ui": ["./node_modules/effect/dist/ui/index.d.ts"],
+      "@effect/ui/html": ["./node_modules/effect/dist/ui/html/index.d.ts"],
+      "@effect/ui-kit": ["./node_modules/effect/dist/ui/kit/index.d.ts"]
     },
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "bun", "effect/ui/html/HtmlServerViteDocument"],

@@ -14,6 +14,8 @@ import {
   docsLocales,
   docsSections,
   docsSiteName,
+  matchesDocsSearch,
+  normalizeDocsSearch,
 } from "./app-docs";
 import { apiGuide } from "./app-docs-api.server";
 
@@ -109,11 +111,14 @@ export const loadAppDocsPages = async (origin = docsOrigin()) => {
   return pages.sort((left, right) => left.order - right.order);
 };
 
-const normalize = (value: string) =>
-  value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
-const navItem = ({ path, title, icon }: AppDocsPage) =>
+const navItem = ({ path, title, icon }: Pick<AppDocsPage, "path" | "title" | "icon">) =>
   icon === undefined ? { path, title } : { path, title, icon };
+
+const searchItem = (page: AppDocsPage & { searchText: string }) => ({
+  ...navItem(page),
+  description: page.description,
+  searchText: normalizeDocsSearch([page.title, page.description, page.searchText, ...(page.tags ?? [])].join(" ")),
+});
 
 const docsPath = /^\/docs(?:\/([^/]+))?\/?$/;
 
@@ -141,11 +146,9 @@ export const resolveDocsRoute = async (
   const previous = index > 0 ? pages[index - 1] : undefined;
   const next = index >= 0 ? pages[index + 1] : undefined;
   const query = new URLSearchParams(search).get("q")?.trim().slice(0, 200) ?? "";
-  const terms = normalize(query).split(/\s+/);
-  const results = query ? pages.filter((page) => {
-    const text = normalize([page.title, page.description, page.searchText, ...(page.tags ?? [])].join(" "));
-    return terms.every((term) => text.includes(term));
-  }).map(navItem) : [];
+  const searchItems = pages.map((page) => ({ section: page.section, item: searchItem(page) }));
+  const matches = matchesDocsSearch(query);
+  const results = query ? searchItems.filter(({ item }) => matches(item)).map(({ item }) => navItem(item)) : [];
 
   const head = createSeo({
     origin,
@@ -160,7 +163,7 @@ export const resolveDocsRoute = async (
     type: "article",
   });
   const sections = [...new Set([...docsSections, ...pages.map((page) => page.section)])]
-    .map((id) => ({ id, pages: pages.filter((page) => page.section === id).map(navItem) }))
+    .map((id) => ({ id, pages: searchItems.filter(({ section }) => section === id).map(({ item }) => item) }))
     .filter(({ pages }) => pages.length > 0);
   const pageData = page && Schema.decodeSync(Schema.toType(AppDocsPage))(page);
   const data: DocsPageData = {

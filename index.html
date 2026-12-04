@@ -3,18 +3,20 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+      (() => {
+        let theme
+        try { theme = localStorage.getItem("theme") } catch {}
+        const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+        const root = document.documentElement
+        root.classList.toggle("dark", dark)
+        root.style.colorScheme = dark ? "dark" : "light"
+      })()
+    </script>
+    <link rel="stylesheet" href="/src/styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
-    <script>
-      try {
-        const theme = localStorage.getItem("theme")
-        document.documentElement.classList.toggle(
-          "dark",
-          theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
-        )
-      } catch {}
-    </script>
   </head>
   <body>
     <div id="app"><!--app-html--></div>

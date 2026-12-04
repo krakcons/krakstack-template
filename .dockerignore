@@ -6,6 +6,6 @@
 **/node_modules
 **/dist
 **/tmp/**
-!tmp/krak-stack-auth-0.6.0-org-switcher.tgz
-!tmp/krak-stack-registry-site-sidebar-renderers.tgz
+!tmp/krak-stack-auth-0.6.0-refresh.tgz
+!tmp/krak-stack-registry-0.11.3-docs-toc.tgz
 **/*.tsbuildinfo

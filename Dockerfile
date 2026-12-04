@@ -14,7 +14,7 @@ ENV KRAKSTACK_AUTH_URL=$VITE_KRAKSTACK_AUTH_URL
 
 # Install dependencies
 COPY package.json bun.lock ./
-COPY tmp/krak-stack-auth-0.6.0-org-switcher.tgz tmp/krak-stack-registry-site-sidebar-renderers.tgz ./tmp/
+COPY tmp/krak-stack-auth-0.6.0-refresh.tgz tmp/krak-stack-registry-0.11.3-docs-toc.tgz ./tmp/
 RUN bun install --frozen-lockfile --ignore-scripts
 
 # Copy source

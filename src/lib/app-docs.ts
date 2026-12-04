@@ -39,6 +39,21 @@ const DocsNavItem = Schema.Struct({
   icon: Schema.optionalKey(Schema.String),
 }).annotate({ identifier: "DocsNavItem" });
 
+const DocsSearchItem = Schema.Struct({
+  ...DocsNavItem.fields,
+  description: Schema.String,
+  searchText: Schema.String,
+}).annotate({ identifier: "DocsSearchItem" });
+
+export const normalizeDocsSearch = (value: string) =>
+  value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+export const matchesDocsSearch = (query: string) => {
+  const terms = normalizeDocsSearch(query.trim().slice(0, 200)).split(/\s+/);
+  return ({ searchText }: typeof DocsSearchItem.Type) =>
+    terms.every((term) => searchText.includes(term));
+};
+
 export const AppDocsPage = Schema.Struct({
   ...DocsFrontmatter.fields,
   sourceFile: Schema.String,
@@ -54,7 +69,7 @@ export const DocsPageData = Schema.Struct({
   page: Schema.optionalKey(AppDocsPage),
   sections: Schema.Array(Schema.Struct({
     id: Schema.String,
-    pages: Schema.Array(DocsNavItem),
+    pages: Schema.Array(DocsSearchItem),
   })),
   previous: Schema.optionalKey(DocsNavItem),
   next: Schema.optionalKey(DocsNavItem),

@@ -7,7 +7,6 @@ import { DocsPageData } from "@/lib/app-docs";
 import { NotFoundPage } from "./not-found";
 import { isAdminPage, isAuthPage, pageLocation } from "./routes";
 import { browserTelemetry } from "./telemetry";
-import "../styles.css";
 
 const stateSchema = Schema.fromJsonString(
   Schema.StructWithRest(

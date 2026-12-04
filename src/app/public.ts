@@ -1,18 +1,19 @@
 import { ProjectAccessMatrix } from "@krak-stack/auth/project-access-matrix/html";
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
 import { CodeBlock } from "@krak-stack/registry/code-block/html";
-import { Button } from "@/components/effectcn/button";
-import { inputVariants } from "@/components/effectcn/input";
+import { DocsArticle, DocsLayout } from "@krak-stack/registry/docs/html";
 import {
   BookOpen, Bot, Braces, LayoutDashboard, ShieldCheck,
 } from "@krak-stack/registry/lucide-effect";
 import { Option, Schema } from "effect";
+import { Component, UiSchema } from "effect/ui";
 import { Html, Markdown } from "effect/ui/html";
 
 import { DocsPageData, docsBasePath, docsGithubUrl, docsSiteName } from "@/lib/app-docs";
 import { m } from "@/paraglide/messages";
 import { getLocale, localizeHref } from "@/paraglide/runtime";
 import { Access, getAccessLabels } from "@/services/auth/access";
+import { NavigateDocument } from "./auth-provider";
 import { AppLocaleSwitcher, AppThemeSwitcher } from "./switchers";
 
 const linkClass = "hover:text-foreground rounded-sm text-muted-foreground underline-offset-4 hover:underline";
@@ -89,31 +90,17 @@ export const HomePage = Html.component({
   },
 });
 
-const docsIcons = {
-  "lucide:book-open": BookOpen,
-  "lucide:bot": Bot,
-  "lucide:braces": Braces,
-  "lucide:shield-check": ShieldCheck,
-};
-
-const docsIcon = <Msg>(h: Html.H<Msg>, value: string | undefined) => {
+const docsIcon = (value: string | undefined) => {
   switch (value) {
-    case "lucide:book-open": return docsIcons[value](h, { size: 16 });
-    case "lucide:bot": return docsIcons[value](h, { size: 16 });
-    case "lucide:braces": return docsIcons[value](h, { size: 16 });
-    case "lucide:shield-check": return docsIcons[value](h, { size: 16 });
-    default: return null;
+    case "lucide:book-open": return BookOpen;
+    case "lucide:bot": return Bot;
+    case "lucide:braces": return Braces;
+    case "lucide:shield-check": return ShieldCheck;
+    default: return undefined;
   }
 };
 
-const toc = <Msg>(h: Html.H<Msg>, headings: NonNullable<DocsPageData["page"]>["headings"]) =>
-  h.ul.class("space-y-2 text-sm").children(headings.map((heading) =>
-    h.li.key(heading.id).class(heading.depth === 3 && "pl-4").children(
-      h.a.attr("href", `#${heading.id}`).class(linkClass).children(heading.title),
-    )
-  ));
-
-const permissions = (h: Html.H<never>, locale: DocsPageData["locale"]) => {
+const permissions = <Msg>(h: Html.H<Msg>, locale: DocsPageData["locale"]) => {
   const localized = { locale };
   return h.section.attr("aria-labelledby", "permissions-matrix-title").class("mt-12 space-y-4 border-t pt-8").children(
     h.div.class("space-y-2").children(
@@ -124,15 +111,25 @@ const permissions = (h: Html.H<never>, locale: DocsPageData["locale"]) => {
   );
 };
 
+const DocsMessage = UiSchema.TaggedEnum({
+  SearchSelected: { href: Schema.String },
+}).annotate({ identifier: "DocsMessage" });
+
 export const DocsPage = Html.component({
   name: "DocsPage",
   props: DocsPageData,
   model: Schema.Null,
-  message: Schema.Never,
+  message: DocsMessage,
   restore: false,
 }).make({
   init: () => null,
-  update: () => null,
+  update: {
+    SearchSelected: ($, { href }) => $.props.sections.some(({ pages }) => pages.some((page) =>
+      localizeHref(page.path, { locale: $.props.locale }) === href
+    ))
+      ? $.run(NavigateDocument.make({ href }))
+      : $.model,
+  },
   view: (h) => {
     const { locale, page, sections, previous, next, results, query, pathname } = h.props;
     const localized = { locale };
@@ -142,99 +139,79 @@ export const DocsPage = Html.component({
     const searchLabel = m.docs_search_label({}, localized);
     const headings = page?.headings ?? [];
     let headingIndex = 0;
-    const navLink = (item: DocsPageData["results"][number]) => h.a
-      .attrs({ href: href(item.path), "aria-current": item.path === page?.path ? "page" : undefined })
-      .class("hover:bg-accent flex items-center gap-2 rounded-md px-2 py-1.5 text-sm aria-[current=page]:bg-accent aria-[current=page]:font-semibold")
-      .children(docsIcon(h, item.icon), item.title);
-    return h.div.class("min-h-screen").children(
-      h.a.attr("href", "#docs-content").class("sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:bg-background focus:p-2").children(m.docs_skip_to_content({}, localized)),
-      h.header.class("bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-20 border-b backdrop-blur").children(
-        h.div.class("mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6").children(
-          brand(h, docsSiteName, docsLabel, href("/")),
-          h.div.class("flex items-center gap-3 text-sm").children(
-            h.a.attr("href", docsGithubUrl).class(linkClass).children("GitHub"),
-            AppThemeSwitcher(h, {}),
-            AppLocaleSwitcher(h, {}),
-          ),
+    const groups = sections.map(({ id, pages }) => ({
+      label: id === "start" ? m.docs_section_start({}, localized)
+        : id === "reference" ? m.docs_section_reference({}, localized)
+        : id === "integration" ? m.docs_section_integration({}, localized)
+        : id,
+      items: pages.map((item) => ({
+        label: item.title, href: href(item.path), exact: true, icon: docsIcon(item.icon),
+        description: item.description, searchText: item.searchText,
+      })),
+    }));
+    const content = h.div.children(
+        query && h.section.attr("aria-label", searchLabel).class("mb-8 space-y-2 rounded-lg border p-4").children(
+          h.h2.class("font-semibold").children(m.docs_search_results({}, localized)),
+          results.length ? h.ul.children(results.map((item) => h.li.key(item.path).children(
+            h.a.attr("href", href(item.path)).class(linkClass).children(item.title),
+          ))) : h.p.class("text-muted-foreground text-sm").children(m.docs_search_empty({}, localized)),
         ),
-      ),
-      h.div.class("mx-auto grid max-w-7xl gap-x-10 px-4 sm:px-6 md:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[12rem_minmax(0,1fr)_13rem]").children(
-        h.aside.class("pt-5 md:sticky md:top-14 md:max-h-[calc(100svh-3.5rem)] md:self-start md:overflow-y-auto md:py-8").children(
-          h.form.attrs({ action: href(page?.path ?? pathname), method: "get", role: "search", "aria-label": searchLabel }).class("mb-4 flex flex-wrap gap-2").children(
-            h.input.attrs({ type: "search", name: "q", value: query, maxlength: "200", "aria-label": searchLabel, placeholder: searchLabel })
-              .class(inputVariants({ class: "min-w-0 flex-1" })),
-            Button(h, { props: { type: "submit" }, variant: "outline" }).children(m.docs_search_submit({}, localized)),
-          ),
-          h.nav.attr("aria-label", docsLabel).class("flex flex-wrap gap-x-6 gap-y-3 md:block md:space-y-5").children(
-            sections.map((section) => h.div.key(section.id).class("min-w-0").children(
-              h.p.class("text-muted-foreground px-2 pb-1 text-xs font-semibold").children(
-                section.id === "start" ? m.docs_section_start({}, localized)
-                  : section.id === "reference" ? m.docs_section_reference({}, localized)
-                  : section.id === "integration" ? m.docs_section_integration({}, localized)
-                  : section.id,
-              ),
-              h.ul.children(section.pages.map((item) => h.li.key(item.path).children(navLink(item)))),
-            )),
-          ),
-        ),
-        h.main.attrs({ id: "docs-content", tabindex: "-1" }).class("min-w-0 scroll-mt-24 py-8 sm:py-10").children(
-          query && h.section.attr("aria-label", searchLabel).class("mb-8 space-y-2 rounded-lg border p-4").children(
-            h.h2.class("font-semibold").children(m.docs_search_results({}, localized)),
-            results.length ? h.ul.children(results.map((item) => h.li.key(item.path).children(navLink(item))))
-              : h.p.class("text-muted-foreground text-sm").children(m.docs_search_empty({}, localized)),
-          ),
-          page ? h.article.children(
-            h.header.class("mb-8 space-y-3").children(
-              h.h1.class("text-4xl font-bold tracking-tight").children(page.title),
-              h.p.class("text-muted-foreground max-w-3xl text-lg leading-7").children(page.description),
-            ),
-            headings.length > 0 && h.details.class("mb-8 rounded-lg border p-4 xl:hidden").children(
-              h.summary.class("cursor-pointer text-sm font-semibold").children(onThisPage),
-              h.div.class("mt-3").children(toc(h, headings)),
-            ),
-            Markdown.view(h, page.document, {
-              views: {
-                Heading: (h, heading, content) => {
-                  const details = heading.level === 2 || heading.level === 3 ? headings[headingIndex++] : undefined;
-                  return h.el(`h${heading.level}`).attrs({ id: details?.id, class: "scroll-mt-20" }).children(
-                    content,
-                    details && h.a.attrs({ href: `#${details.id}`, "aria-hidden": "true", tabindex: "-1" }).class("text-muted-foreground ml-2 no-underline").children("#"),
-                  );
-                },
-                Link: (h, link, content) => {
-                  const external = /^https?:\/\//.test(link.url);
-                  return h.a.attrs({
-                    href: link.url === "/docs" || link.url.startsWith("/docs/") ? href(link.url) : link.url,
-                    title: Option.getOrUndefined(link.title),
-                    target: external ? "_blank" : undefined,
-                    rel: external ? "noreferrer" : undefined,
-                  }).children(content);
-                },
-                CodeBlock: (h, block, index) => CodeBlock(h, {
-                  key: String(index),
-                  props: { code: block.value, language: Option.getOrUndefined(block.language), locale },
-                }),
+        page ? DocsArticle(h, {
+          props: { title: page.title, description: page.description, headings, tocLabel: onThisPage },
+          slots: { body: [
+          Markdown.view(h, page.document, {
+            views: {
+              Heading: (h, heading, content) => {
+                const details = heading.level === 2 || heading.level === 3 ? headings[headingIndex++] : undefined;
+                return h.el(`h${heading.level}`).attrs({ id: details?.id, class: "scroll-mt-20" }).children(
+                  content,
+                  details && h.a.attrs({ href: `#${details.id}`, "aria-hidden": "true", tabindex: "-1" }).class("text-muted-foreground ml-2 no-underline").children("#"),
+                );
               },
-            }).class("prose prose-zinc dark:prose-invert max-w-none wrap-break-word"),
-            page.slug === "permissions" && permissions(h, locale),
-            h.footer.class("mt-10 space-y-4 border-t pt-6").children(
-              page.slug !== "api-access" && h.a.attr("href", `${docsGithubUrl}/edit/main/${page.sourceFile}`).class(linkClass, "text-sm").children(m.docs_edit_page({}, localized)),
-              h.nav.attr("aria-label", docsLabel).class("grid grid-cols-2 gap-3").children(
-                previous && buttonLink(h, href(previous.path), `${m.docs_previous({}, localized)}: ${previous.title}`),
-                next && h.div.class("col-start-2 justify-self-end").children(buttonLink(h, href(next.path), `${m.docs_next({}, localized)}: ${next.title}`)),
-              ),
+              Link: (h, link, content) => {
+                const external = /^https?:\/\//.test(link.url);
+                return h.a.attrs({
+                  href: link.url === "/docs" || link.url.startsWith("/docs/") ? href(link.url) : link.url,
+                  title: Option.getOrUndefined(link.title),
+                  target: external ? "_blank" : undefined,
+                  rel: external ? "noreferrer" : undefined,
+                }).children(content);
+              },
+              CodeBlock: (h, block, index) => CodeBlock(h, {
+                key: String(index),
+                props: { code: block.value, language: Option.getOrUndefined(block.language), locale },
+              }),
+            },
+          }).class("prose prose-zinc dark:prose-invert max-w-none wrap-break-word"),
+          page.slug === "permissions" && permissions(h, locale),
+          h.footer.class("mt-10 space-y-4 border-t pt-6").children(
+            page.slug !== "api-access" && h.a.attr("href", `${docsGithubUrl}/edit/main/${page.sourceFile}`).class(linkClass, "text-sm").children(m.docs_edit_page({}, localized)),
+            h.nav.attr("aria-label", docsLabel).class("grid grid-cols-2 gap-3").children(
+              previous && buttonLink(h, href(previous.path), `${m.docs_previous({}, localized)}: ${previous.title}`),
+              next && h.div.class("col-start-2 justify-self-end").children(buttonLink(h, href(next.path), `${m.docs_next({}, localized)}: ${next.title}`)),
             ),
-          ) : h.section.class("space-y-4").children(
-            h.h1.class("text-3xl font-bold").children(m.docs_not_found_title({}, localized)),
-            h.p.class("text-muted-foreground").children(m.docs_not_found_description({}, localized)),
-            buttonLink(h, href(docsBasePath), m.docs_not_found_action({}, localized)),
           ),
+          ] },
+        }) : h.section.class("space-y-4").children(
+          h.h1.class("text-3xl font-bold").children(m.docs_not_found_title({}, localized)),
+          h.p.class("text-muted-foreground").children(m.docs_not_found_description({}, localized)),
+          buttonLink(h, href(docsBasePath), m.docs_not_found_action({}, localized)),
         ),
-        headings.length > 0 && h.nav.attr("aria-label", onThisPage).class("sticky top-14 hidden max-h-[calc(100svh-3.5rem)] self-start overflow-y-auto py-10 xl:block").children(
-          h.p.class("mb-3 text-sm font-semibold").children(onThisPage),
-          toc(h, headings),
-        ),
-      ),
     );
+    return DocsLayout(h, {
+      props: {
+        locale, currentPath: href(pathname), groups,
+        brand: { href: href("/"), label: docsSiteName, subtitle: docsLabel },
+        repository: { href: docsGithubUrl, label: "GitHub" },
+        searchLabel, searchEmpty: m.docs_search_empty({}, localized),
+        skipLabel: m.docs_skip_to_content({}, localized),
+      },
+      onEmit: { Selected: DocsMessage.SearchSelected },
+      slots: {
+        brandIcon: LayoutDashboard(h, { size: 16 }),
+        headerActions: [AppThemeSwitcher(h, {}), AppLocaleSwitcher(h, {})],
+        content,
+      },
+    });
   },
-});
+}).pipe(Component.provide(NavigateDocument.layer));

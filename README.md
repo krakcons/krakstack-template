@@ -263,8 +263,8 @@ Use `@krak-stack/registry/<feature>/html` and `@krak-stack/auth/<feature>/html` 
 This branch uses local KrakStack builds. Before installing or building the
 Docker image, put these two Git-ignored archives in `tmp/`:
 
-- `krak-stack-auth-0.6.0-org-switcher.tgz` from `krakstack-auth/packages/sdk`
-- `krak-stack-registry-site-sidebar-renderers.tgz` from `krakstack-site/packages/registry`
+- `krak-stack-auth-0.6.0-refresh.tgz` from `krakstack-auth/packages/sdk`
+- `krak-stack-registry-0.11.3-docs-toc.tgz` from `krakstack-site/packages/registry`
 
 ```bash
 bun run build
