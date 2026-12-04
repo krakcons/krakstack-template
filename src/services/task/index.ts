@@ -1,6 +1,5 @@
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { Events } from "@krak-stack/registry/events";
 import {
   OwnedTaskCreateSchema,
   OwnedTaskSchema,
@@ -13,7 +12,6 @@ import {
 export class Tasks extends Context.Service<Tasks>()("Tasks", {
   make: Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    const events = yield* Events;
 
     const find = SqlSchema.findAll({
       Request: TaskOwnerSchema,
@@ -34,7 +32,7 @@ export class Tasks extends Context.Service<Tasks>()("Tasks", {
     const create = Effect.fn("Tasks.create")(function* (
       input: typeof OwnedTaskCreateSchema.Type,
     ) {
-      const task = yield* SqlSchema.findOne({
+      return yield* SqlSchema.findOne({
         Request: OwnedTaskCreateSchema,
         Result: TaskSchema,
         execute: ({ organizationId, member, payload }) => sql`
@@ -43,21 +41,12 @@ export class Tasks extends Context.Service<Tasks>()("Tasks", {
         RETURNING id, user_id, organization_id, title, description, completed, created_at, updated_at
       `,
       })(input);
-      yield* events.track({
-        name: "task.created",
-        category: "audit",
-        target: { id: task.id, name: task.title, type: "task" },
-      });
-      return task;
-    }, sql.withTransaction);
+    });
 
     const update = Effect.fn("Tasks.update")(function* (
       input: typeof OwnedTaskUpdateSchema.Type,
     ) {
-      yield* sql`SELECT id FROM tasks WHERE id = ${input.id} AND organization_id = ${input.organizationId} FOR UPDATE`;
-      const previous = yield* findOne(input);
-      if (Option.isNone(previous)) return Option.none();
-      const task = yield* SqlSchema.findOneOption({
+      return yield* SqlSchema.findOneOption({
         Request: OwnedTaskUpdateSchema,
         Result: TaskSchema,
         execute: ({ organizationId, id, payload }) => sql`
@@ -66,37 +55,12 @@ export class Tasks extends Context.Service<Tasks>()("Tasks", {
         RETURNING id, user_id, organization_id, title, description, completed, created_at, updated_at
       `,
       })(input);
-      if (Option.isSome(task)) {
-        // One domain action per update, with completion taking precedence over
-        // generic edits. Timestamp-only retries are diagnostic, not audit events.
-        const completionChanged =
-          previous.value.completed !== task.value.completed;
-        if (
-          completionChanged ||
-          previous.value.title !== task.value.title ||
-          previous.value.description !== task.value.description
-        ) {
-          yield* events.track({
-            name: completionChanged
-              ? task.value.completed
-                ? "task.completed"
-                : "task.reopened"
-              : "task.updated",
-            category: "audit",
-            target: { id: task.value.id, name: task.value.title, type: "task" },
-          });
-        }
-        yield* Effect.logDebug("Task update persisted", {
-          taskId: task.value.id,
-        });
-      }
-      return task;
-    }, sql.withTransaction);
+    });
 
     const deleteTask = Effect.fn("Tasks.delete")(function* (
       input: typeof OwnedTaskDeleteSchema.Type,
     ) {
-      const task = yield* SqlSchema.findOneOption({
+      return yield* SqlSchema.findOneOption({
         Request: OwnedTaskDeleteSchema,
         Result: TaskSchema,
         execute: ({ organizationId, id }) => sql`
@@ -104,14 +68,7 @@ export class Tasks extends Context.Service<Tasks>()("Tasks", {
         RETURNING id, user_id, organization_id, title, description, completed, created_at, updated_at
       `,
       })(input);
-      if (Option.isSome(task))
-        yield* events.track({
-          name: "task.deleted",
-          category: "audit",
-          target: { id: task.value.id, name: task.value.title, type: "task" },
-        });
-      return task;
-    }, sql.withTransaction);
+    });
     return { find, findOne, create, update, delete: deleteTask };
   }),
 }) {

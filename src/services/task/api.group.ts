@@ -7,10 +7,10 @@ import { ActorRequired, Forbidden } from "@krak-stack/auth/server";
 import {
   CreateTaskSchema,
   TaskIdParamsSchema,
+  TaskOwnerSchema,
   TaskSchema,
   UpdateTaskSchema,
 } from "./schema";
-import { OrganizationParams } from "@/services/audit/schema";
 
 export const TasksApiGroup = HttpApiGroup.make("tasks")
   .annotateMerge(
@@ -21,7 +21,7 @@ export const TasksApiGroup = HttpApiGroup.make("tasks")
   )
   .add(
     HttpApiEndpoint.get("listTasks", "/organizations/:organizationId/tasks", {
-      params: OrganizationParams,
+      params: TaskOwnerSchema,
       success: Schema.Array(TaskSchema),
       error: [
         HttpApiError.Unauthorized,
@@ -37,7 +37,7 @@ export const TasksApiGroup = HttpApiGroup.make("tasks")
   )
   .add(
     HttpApiEndpoint.post("createTask", "/organizations/:organizationId/tasks", {
-      params: OrganizationParams,
+      params: TaskOwnerSchema,
       payload: CreateTaskSchema,
       success: TaskSchema,
       error: [

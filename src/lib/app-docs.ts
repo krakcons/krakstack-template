@@ -1,74 +1,64 @@
-import {
-  BookOpen,
-  Bot,
-  Braces,
-  LayoutDashboard,
-  ShieldCheck,
-} from "lucide-react";
-import { createServerFn } from "@tanstack/react-start";
+import { Schema } from "effect";
+import { Markdown } from "effect/ui/html";
 
-import {
-  createDocsSource,
-  getDocsMessages,
-  makeDocs,
-} from "@krak-stack/registry/docs";
-import { m } from "@/paraglide/messages";
+export const DocsLocale = Schema.Literals(["en", "fr"]).annotate({
+  identifier: "DocsLocale",
+});
+export type DocsLocale = typeof DocsLocale.Type;
+export const docsLocales = DocsLocale.literals;
+export const docsBasePath = "/docs";
+export const docsSiteName = "KrakStack";
+export const docsGithubUrl = "https://github.com/krakcons/krakstack-template";
+export const docsSections = ["start", "reference", "integration"] as const;
 
-const locales = ["en", "fr"] as const;
+export const DocsFrontmatter = Schema.Struct({
+  slug: Schema.NonEmptyString,
+  path: Schema.NonEmptyString,
+  title: Schema.NonEmptyString,
+  description: Schema.NonEmptyString,
+  icon: Schema.optionalKey(Schema.String),
+  order: Schema.Finite,
+  locale: DocsLocale,
+  section: Schema.String,
+  type: Schema.Literals(["concept", "tutorial", "how-to", "reference", "runbook"]),
+  createdAt: Schema.optionalKey(Schema.String),
+  updatedAt: Schema.optionalKey(Schema.String),
+  legacySlugs: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+  tags: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+}).annotate({ identifier: "DocsFrontmatter" });
 
-const docsOrigin = (): `http://${string}` | `https://${string}` => {
-  const siteUrl = import.meta.env.VITE_SITE_URL;
-  if (!siteUrl) throw new Error("VITE_SITE_URL is required");
+const DocsHeading = Schema.Struct({
+  depth: Schema.Literals([2, 3]),
+  id: Schema.String,
+  title: Schema.String,
+}).annotate({ identifier: "DocsHeading" });
 
-  const origin = new URL(siteUrl).origin;
+const DocsNavItem = Schema.Struct({
+  path: Schema.String,
+  title: Schema.String,
+  icon: Schema.optionalKey(Schema.String),
+}).annotate({ identifier: "DocsNavItem" });
 
-  if (origin.startsWith("http://")) return `http://${origin.slice(7)}`;
-  if (origin.startsWith("https://")) return `https://${origin.slice(8)}`;
+export const AppDocsPage = Schema.Struct({
+  ...DocsFrontmatter.fields,
+  sourceFile: Schema.String,
+  headings: Schema.Array(DocsHeading),
+  document: Markdown.Document,
+}).annotate({ identifier: "AppDocsPage" });
+export type AppDocsPage = typeof AppDocsPage.Type;
 
-  throw new Error("VITE_SITE_URL must use HTTP or HTTPS");
-};
-
-export const makeAppDocs = (pages: ReadonlyArray<unknown>) =>
-  makeDocs({
-    source: createDocsSource({ pages, locales }),
-    basePath: "/docs",
-    defaultSlug: "overview",
-    defaultLocale: "en",
-    origin: docsOrigin(),
-    siteName: "KrakStack",
-    icons: {
-      "lucide:book-open": BookOpen,
-      "lucide:bot": Bot,
-      "lucide:braces": Braces,
-      "lucide:shield-check": ShieldCheck,
-    },
-    sectionOrder: ["start", "reference", "integration"],
-    brand: {
-      label: "KrakStack",
-      subtitle: () => m.docs_permissions_nav_label(),
-      icon: LayoutDashboard,
-      href: "/",
-    },
-    github: {
-      url: "https://github.com/krakcons/krakstack-template",
-    },
-    messages: (locale) => ({
-      title: m.docs_permissions_nav_label(),
-      description: m.docs_description(),
-      sectionLabel: (section) =>
-        section === "start"
-          ? m.docs_section_start()
-          : section === "reference"
-            ? m.docs_section_reference()
-            : getDocsMessages(locale).sectionLabel(section),
-    }),
-  });
-
-export const appDocsShell = makeAppDocs([]);
-
-export const getAppDocsPages = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const { loadAppDocsPages } = await import("./app-docs.server");
-    return loadAppDocsPages();
-  },
-);
+export const DocsPageData = Schema.Struct({
+  pathname: Schema.String,
+  search: Schema.String,
+  locale: DocsLocale,
+  page: Schema.optionalKey(AppDocsPage),
+  sections: Schema.Array(Schema.Struct({
+    id: Schema.String,
+    pages: Schema.Array(DocsNavItem),
+  })),
+  previous: Schema.optionalKey(DocsNavItem),
+  next: Schema.optionalKey(DocsNavItem),
+  results: Schema.Array(DocsNavItem),
+  query: Schema.String,
+}).annotate({ identifier: "DocsPageData" });
+export type DocsPageData = typeof DocsPageData.Type;

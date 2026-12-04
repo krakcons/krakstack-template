@@ -1,8 +1,10 @@
 {
   "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
   "extends": ["./node_modules/@effect/tsgo/oxlint-presets/recommended.json"],
-  "plugins": ["typescript", "unicorn", "oxc", "eslint", "react"],
+  "plugins": ["typescript", "unicorn", "oxc", "eslint"],
   "ignorePatterns": [
+    "dist/**",
+    "tmp/**",
     ".agent/**",
     ".agents/**",
     ".claude/**",
@@ -14,7 +16,6 @@
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
-    "src/components/ui/**",
     "tools/oxlint/anti-slop/**"
   ],
   "jsPlugins": [

@@ -5,7 +5,7 @@
 !**/.env.example
 **/node_modules
 **/dist
-**/tmp
-**/playwright-report
-**/test-results
+**/tmp/**
+!tmp/krak-stack-auth-0.6.0-org-switcher.tgz
+!tmp/krak-stack-registry-site-sidebar-renderers.tgz
 **/*.tsbuildinfo

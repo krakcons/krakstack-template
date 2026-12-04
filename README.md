@@ -1,19 +1,19 @@
 # KrakStack Template
 
-A full-stack web application template built with TanStack Start, Effect, Drizzle ORM, and Tailwind CSS. Ships with a task CRUD demo featuring optimistic updates, i18n, and auto-generated API documentation.
+A full-stack web application template built with Effect UI HTML, Effect HTTP, PostgreSQL, and Tailwind CSS. Ships with a task CRUD demo featuring optimistic updates, i18n, and auto-generated API documentation.
 
 ## Tech Stack
 
 | Layer      | Technology                                       |
 | ---------- | ------------------------------------------------ |
 | Runtime    | Bun                                              |
-| Framework  | TanStack Start (React + SSR)                     |
-| State      | Effect Atom (optimistic atoms)                   |
+| Framework  | Effect UI HTML + Effect UI Vite SSR              |
+| State      | Effect UI Models, Queries, and Commands          |
 | API        | Effect HTTP (OpenAPI + Scalar docs)              |
 | Database   | PostgreSQL via Drizzle ORM                       |
-| Styling    | Tailwind CSS + Shadcn (base-vega) + Lucide icons |
-| Forms      | TanStack Form                                    |
-| Tables     | TanStack Table                                   |
+| Styling    | Tailwind CSS + EffectCN + Lucide icons            |
+| Forms      | Native controls + Effect Schema and UI commands  |
+| Tables     | KrakStack registry HTML data table               |
 | i18n       | Paraglide.js + inlang (English & French)         |
 | Linting    | Oxlint                                           |
 | Formatting | Bun's built-in formatter                         |
@@ -93,10 +93,8 @@ key in the `x-api-key` header.
 
 ## OpenTelemetry and browser analytics
 
-The template pins the published `@krak-stack/registry@0.1.41` package.
-
 Server telemetry uses `HttpApiOtlp.layer` in `src/lib/api-handler.ts`. Browser
-telemetry runs once on the API client's Atom runtime, mounted by the root layout.
+telemetry runs once per page in the browser entry (`src/app/browser.ts`).
 It sends traces, metrics, and page-view events through the same-origin
 `/api/otel/v1/{traces,metrics,logs}` proxy, not directly to the collector.
 The previous external analytics script is no longer used.
@@ -160,19 +158,6 @@ its exporters when the command completes. Abrupt process termination cannot
 guarantee delivery. `OTEL_SDK_DISABLED=true` disables server export; browser
 collection is configured separately by `BrowserOtlp.layer`.
 
-Run the focused Chromium checks with:
-
-```bash
-bunx playwright install chromium
-bun run test:e2e -- e2e/telemetry.spec.ts
-```
-
-These tests run the template's real browser runtime and inspect outgoing OTLP
-payloads for automatic page views, custom events, and identity changes. Browser
-and SSR API requests are intercepted; no application database or collector is
-used. They verify browser export, not delivery through the production proxy to a
-logs backend.
-
 ## Database
 
 Drizzle ORM manages the PostgreSQL schema. The schema is defined in `src/db/schema.ts`.
@@ -193,38 +178,29 @@ Drizzle ORM manages the PostgreSQL schema. The schema is defined in `src/db/sche
 ```
 src/
 ├── api.ts                  # Effect HTTP API definition (endpoints & groups)
-├── server.ts               # TanStack Start server entry (Paraglide middleware)
-├── router.tsx              # TanStack Router config with i18n URL rewriting
+├── server.ts               # Effect UI Vite server entry and localized page routes
+├── app/
+│   ├── browser.ts          # Browser mount and public page hydration
+│   ├── public.ts           # Homepage and documentation
+│   ├── auth.ts             # Authentication pages
+│   ├── admin.ts            # Protected workspace shell
+│   ├── api-client.ts       # Typed Effect HTTP client
+│   └── tasks/              # Task component, queries, commands, and form
 ├── styles.css              # Tailwind CSS entry point
 ├── db/
 │   └── schema.ts           # Drizzle ORM schema definitions
 ├── services/
-│   ├── database.ts         # Effect-managed Drizzle + PostgreSQL connection
 │   └── task/
 │       ├── index.ts        # Tasks (CRUD operations with Effect)
 │       ├── schema.ts       # Effect Schema validation (Task, CreateTask, UpdateTask)
-│       └── handler.ts      # Effect HTTP API handlers wired to Tasks
+│       └── api.builder.ts  # Effect HTTP API handlers wired to Tasks
 ├── lib/
 │   ├── api-builder.ts      # Effect Layer wiring (API + handlers + services)
-│   ├── api-client.ts       # Client-side API client (Effect Atom HTTP)
-│   ├── api-handler.ts      # Exposes API + Scalar docs as a Web Handler
-│   ├── utils.ts            # Utility functions (cn, etc.)
-│   └── atoms/
-│       └── tasks.ts        # Effect Atom atoms (queries + optimistic mutations)
-├── components/
-│   ├── ui/                 # Shadcn UI primitives (button, dialog, input, etc.)
-│   ├── data-table/         # Reusable data-table component (TanStack Table)
-│   ├── form/               # Reusable form component (TanStack Form)
-│   └── tasks/              # Task-specific components (dialog, table)
+│   └── api-handler.ts      # Exposes the API and Scalar docs as a Web handler
 ├── messages/
 │   ├── en.json             # English translations
-│   ├── fr.json             # French translations
-│   └── components/         # Component-scoped translations
-├── paraglide/              # Auto-generated Paraglide runtime (do not edit)
-└── routes/
-    ├── __root.tsx           # Root layout (HTML shell, locale awareness)
-    ├── index.tsx            # Home page (task table + create dialog)
-    └── api/                 # API route handlers
+│   └── fr.json             # French translations
+└── paraglide/              # Auto-generated Paraglide runtime (do not edit)
 ```
 
 ## API Documentation
@@ -280,30 +256,30 @@ The Paraglide runtime in `src/paraglide/` is auto-generated — do not edit it d
 
 ## Components
 
-Shadcn components are configured in `components.json` using the `base-vega` style. Add new components with:
-
-```bash
-bunx shadcn@latest add <component>
-```
+Use `@krak-stack/registry/<feature>/html` and `@krak-stack/auth/<feature>/html` for complete features. Use EffectCN primitives with native controls and Effect Schema for forms.
 
 ## Building for Production
 
+This branch uses local KrakStack builds. Before installing or building the
+Docker image, put these two Git-ignored archives in `tmp/`:
+
+- `krak-stack-auth-0.6.0-org-switcher.tgz` from `krakstack-auth/packages/sdk`
+- `krak-stack-registry-site-sidebar-renderers.tgz` from `krakstack-site/packages/registry`
+
 ```bash
-bun --bun run build
+bun run build
+bun run start
 ```
 
-The output is written to `dist/`.
+The Effect UI Vite plugin writes browser assets to `dist/client` and the server handler to `dist/server`. `bun run start` serves both via Effect HTTP on `PORT` (default `3000`).
 
 ## Demo Files
 
 The task CRUD feature serves as a reference implementation. To remove it, delete:
 
 - `src/services/task/`
-- `src/components/tasks/`
-- `src/components/data-table/`
-- `src/lib/atoms/tasks.ts`
 - `src/db/schema.ts` (the `tasks` table)
 - `src/api.ts` (the task endpoints)
 - `src/lib/api-builder.ts`, `src/lib/api-client.ts`, `src/lib/api-handler.ts`
 
-Then update `src/routes/index.tsx` with your own content.
+Then update the workspace in `src/app/admin.ts` and the homepage in `src/app/public.ts` with your own content.

@@ -1,24 +1,24 @@
 {
   "$schema": "https://raw.githubusercontent.com/Effect-TS/tsgo/refs/heads/main/schema.json",
   "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "dist", "tmp"],
   "compilerOptions": {
     "incremental": true,
     "target": "ES2022",
-    "jsx": "react-jsx",
     "module": "preserve",
     "moduleDetection": "force",
     "paths": {
       "@/*": ["./src/*"]
     },
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "bun"],
+    "types": ["vite/client", "bun", "effect/ui/html/HtmlServerViteDocument"],
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "skipLibCheck": true,
     "strict": true,
-    "exactOptionalPropertyTypes": false,
+    "exactOptionalPropertyTypes": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,

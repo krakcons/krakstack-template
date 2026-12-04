@@ -87,14 +87,6 @@ export const OwnedTaskUpdateSchema = Schema.Struct({
 
 export const TaskSchemaStandard = Schema.toStandardSchemaV1(TaskSchema);
 
-export const TaskAuditAction = Schema.Literals([
-  "task.created",
-  "task.updated",
-  "task.completed",
-  "task.reopened",
-  "task.deleted",
-]).annotate({ identifier: "TaskAuditAction" });
-
 export const OwnedTaskDeleteSchema = Schema.Struct({
   ...OwnedTaskSchema.fields,
   member: Schema.NullOr(TaskMember),

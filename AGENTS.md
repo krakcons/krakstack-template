@@ -22,22 +22,17 @@ The application is divided into two areas: frontend and backend.
 
 ### Frontend
 
-- React with TanStack Start and TanStack Router.
-- shadcn UI primitives and installed registry components.
+- Effect UI HTML with the Effect UI Vite plugin and localized document navigation.
+- EffectCN primitives and KrakStack registry/auth HTML components.
+- Native form controls and Effect Schema validation; no Effect Form dependency in app code.
 - Effect service state for data loading and mutations.
 - Prefer existing app form, table, dialog, and data-fetching patterns before adding new abstractions.
 
 ### Client State And Mutations
 
-- Define server queries with Effect Atom and keep authoritative query atoms wrapped in `Atom.optimistic(...)` when previous successful data should remain visible during refresh.
-- Default to `Atom.optimisticFn(...)` for create, update, and delete operations when the expected client-side result can be calculated safely.
-- Do not expose a plain `ApiClient.mutation(...)` directly to a form when an existing query atom can be updated optimistically and rolled back on failure.
-- Reconcile optimistic state with authoritative server data after a successful mutation by invalidating the relevant queries.
-- Keep invalidation policy beside the mutation definition rather than repeating domain dependencies in form submit handlers when practical.
-- Use a plain mutation when the result cannot be predicted safely, including imports, generated results, complex server transformations, and destructive operations with unknown side effects.
-- For paginated, filtered, sorted, or localized query families, do not guess which cached results a mutation affects. Scope the optimistic mutation to an explicit query instance, or introduce a canonical entity store when updates must appear across every query.
-- Name query-retention and mutation-optimism concepts precisely: `Atom.optimistic(queryAtom)` preserves provisional or previous query state, while `Atom.optimisticFn(...)` applies an optimistic mutation reducer with rollback.
-- Use `src/agent-examples/service/atom.ts` in the KrakStack reference repository as the required starting pattern for optimistic CRUD atoms, then adapt it to the application's real `AtomHttpApi` query and mutation atoms.
+- Keep local state in component Models, server reads in Effect UI Queries, and mutations in Commands.
+- Key queries by organization when data is tenant-scoped.
+- Use `Query.patch` through a command's `optimistic` option when the result is predictable. Let Effect UI roll back failures and refetch the authoritative entry. For other writes, declare explicit invalidation targets.
 
 ### Backend
 
@@ -51,15 +46,12 @@ The application is divided into two areas: frontend and backend.
 - `public/` contains static assets.
 - `scripts/` contains build and utility scripts.
 - `tmp/` contains local temporary files that should not be committed.
-- `src/components/` contains React components.
-- `src/components/ui/` contains shadcn-managed primitives. Do not edit directly.
+- `src/app/` contains the HTML pages, shared UI and browser entry.
+- `src/server.ts` is the Effect UI Vite plugin's HTTP route entry.
 - `src/db/` contains Drizzle schema definitions.
-- `src/hooks/` contains shared React hooks.
 - `src/lib/` contains shared utilities.
 - `src/messages/` contains i18n source files.
 - `src/paraglide/` contains generated i18n runtime. Do not edit directly.
-- `src/routes/` contains TanStack Start file-based routes.
-- `src/routes/docs/` contains documentation pages.
 - `src/services/` contains Effect service definitions, API handlers, schemas, and client state.
 - `src/api.ts` defines the root Effect API.
 
@@ -96,9 +88,7 @@ A typical service should use this structure:
 - `src/services/<name>/workflows.ts` defines versioned durable workflows and their activity orchestration.
 - `src/services/<name>/api.group.ts` defines the HttpApiGroup contract.
 - `src/services/<name>/api.builder.ts` wires the service into the root API with auth and error mapping.
-- `src/services/<name>/client/atom.ts` defines query and mutation atoms.
-- `src/services/<name>/client/form.tsx` defines reusable create/edit forms.
-- `src/services/<name>/client/table.tsx` defines data tables and row actions.
+- `src/app/<feature>/` owns client-side components, forms, Queries, and Commands.
 
 Service methods should accept object inputs, scope by the current user or tenant where applicable, and avoid exposing cross-tenant data.
 
@@ -127,9 +117,7 @@ Use Effect durable workflows for operations that must survive interruption, retr
 ## Tooling
 
 - Use KrakStack Components where possible and keep installed registry components current.
-- Install KrakStack registry items with shadcn using the `@krak-stack` registry alias configured in `components.json`; do not copy registry item files manually unless explicitly requested.
-- Before creating a custom component, check the shadcn MCP server for a compatible component or registry item.
-- Use shadcn through the registry workflow. If needed, initialize MCP with `bunx --bun shadcn@latest mcp init --client opencode`.
+- Prefer KrakStack's `<feature>/html` exports for registry and auth components; use EffectCN for primitives.
 
 ## Testing
 
@@ -139,14 +127,6 @@ Use Effect durable workflows for operations that must survive interruption, retr
 - Use Vitest with `@effect/vitest`, importing `describe`, `expect`, and `it` from it. Keep `*.test.ts` / `*.test.tsx` beside code; use `it.effect` and `Effect.provide(...)` for Effect programs.
 - Isolate mutable state with fresh test layers or explicit resets.
 - Persistence tests must use real Postgres through `TEST_DATABASE_URL`, never `DATABASE_URL`; pure logic needs no database. Run migrations first and use `SqlClient` with parameterized SQL for setup and cleanup.
-
-## End-to-End Testing
-
-- Use Playwright selectively for critical journeys requiring a browser or frontend-to-API integration; keep specs in `e2e/*.spec.ts` and lower-level edge cases in Vitest.
-- Assert observable outcomes with accessible locators. Avoid incidental prose, CSS classes, DOM structure, and presentation snapshots unless they are explicit requirements.
-- Use unique, deterministic data, isolate sessions, and clean up persistent state. Database-backed tests must use `TEST_DATABASE_URL`, never `DATABASE_URL`.
-- E2E tests are slow: run them as final validation after implementation, not iteratively after each edit; rerun only to verify fixes for E2E failures. Use focused coverage with `bun run test:e2e -- e2e/<name>.spec.ts` or `bun run test:e2e -- --grep "<test name>"`; reserve the full suite for broad changes, insufficient focused coverage, or explicit requests.
-- Diagnose failures with traces or screenshots; do not weaken assertions, add arbitrary sleeps, or increase timeouts without investigating.
 
 ## Checks
 
@@ -170,7 +150,6 @@ Before implementing or substantially refactoring one of the areas below, read th
 | HttpApi contract      | `src/agent-examples/service/api.group.ts`   |
 | HttpApi handlers      | `src/agent-examples/service/api.builder.ts` |
 | Root API registration | `src/agent-examples/service/api-entry.ts`   |
-| Client atoms          | `src/agent-examples/service/atom.ts`        |
 | Forms                 | `src/agent-examples/service/form.tsx`       |
 | Tables                | `src/agent-examples/service/table.tsx`      |
 

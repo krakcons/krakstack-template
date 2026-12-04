@@ -34,7 +34,7 @@ describe("template access", () => {
     );
   });
 
-  it("offers task actions for organization keys without granting audit access", () => {
+  it("offers task actions for organization keys and respects explicit grants", () => {
     expect(Access.apiKeyPermissions.organization).toEqual({
       "krakstack-template": [
         "tasks:read",
@@ -46,11 +46,10 @@ describe("template access", () => {
     const actor = Access.actorForApiKey({
       apiKeyId: "org-key",
       owner: { type: "organization", organizationId: "org-1" },
-      grant: Access.encodeGrant(["tasks:read", "tasks:create", "audit:read"]),
+      grant: Access.encodeGrant(["tasks:read", "tasks:create"]),
     });
     expect(actor.permissions.has(Access.qualify("tasks:create"))).toBe(true);
     expect(actor.permissions.has(Access.qualify("tasks:update"))).toBe(false);
-    expect(actor.permissions.has(Access.qualify("audit:read"))).toBe(false);
   });
 
   it.effect("denies a policy not present in the current actor", () => {

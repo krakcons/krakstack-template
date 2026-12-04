@@ -1,40 +1,56 @@
 import { describe, expect, it } from "@effect/vitest";
+import { Schema } from "effect";
 import { vi } from "vitest";
 
-import { loadAppDocsPages } from "./app-docs.server";
+import { DocsPageData } from "./app-docs";
+import { resolveDocsRoute } from "./app-docs.server";
 
-describe("application docs configuration", () => {
-  // The registry's production docs loader requires Bun. Run with bun --bun run test.
-  it.skipIf(!process.versions.bun)(
-    "accepts the real docs metadata and resolves integration guides in both locales",
-    async () => {
-      vi.stubEnv("VITE_SITE_URL", "https://docs.example.test");
+describe.skipIf(!process.versions.bun)("application docs routing", () => {
+  const site = "https://docs.example.test";
 
-      try {
-        const { makeAppDocs } = await import("./app-docs");
-        const pages = await loadAppDocsPages();
-        const docs = makeAppDocs(pages);
+  it("serves the local MCP and generated REST API guides in each locale", async () => {
+    vi.stubEnv("VITE_SITE_URL", site);
+    try {
+      for (const locale of ["en", "fr"] as const) {
+        const mcp = await resolveDocsRoute("/docs/mcp", locale);
+        expect(mcp.status).toBe(200);
+        if (mcp.status !== 200) throw new Error("MCP guide did not resolve");
+        expect(mcp.data.page).toMatchObject({ locale, path: "/docs/mcp", icon: "lucide:bot" });
+        expect(mcp.head.links).toContainEqual({ rel: "canonical", href: `${site}/${locale}/docs/mcp` });
 
-        for (const locale of ["en", "fr"]) {
-          const resolution = docs.resolve("mcp", locale);
-          expect(resolution?.canonical).toBe(true);
-          expect(resolution?.page.locale).toBe(locale);
-          expect(resolution?.page.path).toBe("/docs/mcp");
-          expect(resolution?.page.icon).toBe("lucide:bot");
-
-          const api = docs.resolve("api-access", locale);
-          expect(api?.canonical).toBe(true);
-          expect(api?.page.locale).toBe(locale);
-          expect(api?.page.path).toBe("/docs/api-access");
-          expect(api?.page.section).toBe("integration");
-          expect(api?.page.icon).toBe("lucide:braces");
-          expect(api?.page.sourceFile).toBe(
-            `integrations/${locale}/api-access.mdx`,
-          );
-        }
-      } finally {
-        vi.unstubAllEnvs();
+        const api = await resolveDocsRoute("/docs/api-access", locale);
+        expect(api.status).toBe(200);
+        if (api.status !== 200) throw new Error("REST API guide did not resolve");
+        expect(api.data.page).toMatchObject({
+          locale,
+          path: "/docs/api-access",
+          section: "integration",
+          icon: "lucide:braces",
+          sourceFile: `integrations/${locale}/api-access.mdx`,
+        });
+        const codec = Schema.fromJsonString(DocsPageData);
+        expect(Schema.decodeSync(codec)(Schema.encodeSync(codec)(api.data))).toEqual(api.data);
       }
-    },
-  );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("redirects the overview alias, returns 404 for unknown paths, and searches the active locale", async () => {
+    vi.stubEnv("VITE_SITE_URL", site);
+    try {
+      expect(await resolveDocsRoute("/docs/overview", "en")).toEqual({ status: 301, location: "/docs" });
+      expect((await resolveDocsRoute("/docs/missing", "fr")).status).toBe(404);
+      const result = await resolveDocsRoute("/docs", "fr", "?q=autorisations");
+      expect(result.status).toBe(200);
+      if (result.status !== 200) throw new Error("Overview did not resolve");
+      expect(result.data.results).toContainEqual({
+        path: "/docs/permissions",
+        title: "Autorisations",
+        icon: "lucide:shield-check",
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

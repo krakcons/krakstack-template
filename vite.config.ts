@@ -1,25 +1,27 @@
 import { defineConfig } from "vite";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { fileURLToPath, URL } from "node:url";
-
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-
-import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { plugin as effectUi } from "effect/ui/html/HtmlServerVite";
+import { DevToolsVite } from "@effect/ui-devtools/node";
 
 const config = defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
-    dedupe: ["effect"],
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@krak-stack/registry/effectcn/form": fileURLToPath(
+        new URL("./src/components/effectcn/form-compat.ts", import.meta.url),
+      ),
+    },
+    dedupe: ["effect", "@inlang/paraglide-js"],
     tsconfigPaths: true,
   },
+  build: { outDir: "dist/client" },
   optimizeDeps: {
-    exclude: ["@krak-stack/auth"],
-    include: ["@krak-stack/auth > react-qr-code"],
+    exclude: ["@krak-stack/registry"],
+    include: ["effect", "effect/ui", "effect/ui/html", "effect/ui/kit"],
   },
-  ssr: {
-    noExternal: ["@krak-stack/auth"],
-  },
+  ssr: { noExternal: ["@krak-stack/registry"] },
   server: {
     port: Number(process.env.PORT) || 3000,
   },
@@ -41,8 +43,8 @@ const config = defineConfig({
       routeStrategies: [{ match: "/api/:path(.*)?", exclude: true }],
     }),
     tailwindcss(),
-    tanstackStart(),
-    viteReact(),
+    effectUi({ entry: "/src/server.ts", serverOutDir: "dist/server" }),
+    DevToolsVite.plugin({ port: 4775, overlay: { webMcp: false } }),
   ],
 });
 
