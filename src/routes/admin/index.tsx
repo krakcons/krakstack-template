@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { QueryStandard } from "@krak-stack/registry/query";
-import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout";
+import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/react";
 import { TaskDialog } from "@/services/task/client/form";
 import { TaskTable } from "@/services/task/client/table";
 import { Button } from "@/components/ui/button";

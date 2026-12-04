@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LayoutDashboard } from "lucide-react";
 
-import { AppBrand } from "@krak-stack/registry/app-brand";
+import { AppBrand } from "@krak-stack/registry/app-brand/react";
 import { Button } from "@/components/ui/button";
 import {
   Card,

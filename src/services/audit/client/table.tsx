@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   AuditLogTable,
   type AuditLogTableProps,
-} from "@krak-stack/registry/events/client";
+} from "@krak-stack/registry/audit-log-table/react";
 import type { EventQuery } from "@krak-stack/registry/events/schema";
 import { AsyncResult } from "effect/reactivity";
 import { m } from "@/paraglide/messages";

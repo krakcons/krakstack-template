@@ -1,5 +1,5 @@
-import { KrakstackAuthProvider } from "@krak-stack/auth/components";
-import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider";
+import { KrakstackAuthProvider } from "@krak-stack/auth/auth-provider/react";
+import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider/react";
 import { useAtomValue } from "@effect/atom-react";
 import {
   HeadContent,

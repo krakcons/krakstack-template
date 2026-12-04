@@ -1,16 +1,14 @@
 import { createFileRoute, redirect, Outlet } from "@tanstack/react-router";
 import { Bot, Braces, CheckSquare, History } from "lucide-react";
-import { useAtomValue } from "@effect/atom-react";
+import { useSession } from "@krak-stack/auth/auth-provider/react";
 import { AsyncResult } from "effect/reactivity";
 
-import {
-  OrganizationSwitcher,
-  resolveSignIn,
-  UserButton,
-  useHasPermission,
-} from "@krak-stack/auth/components";
+import { OrganizationSwitcher } from "@krak-stack/auth/organization-switcher/react";
+import { resolveSignIn } from "@krak-stack/auth";
+import { UserButton } from "@krak-stack/auth/user-button/react";
+import { useHasPermission } from "@krak-stack/auth/has-permission/react";
 
-import { SidebarLayout } from "@krak-stack/registry/sidebar-layout";
+import { SidebarLayout } from "@krak-stack/registry/sidebar-layout/react";
 import { WorkspaceOrganization } from "@/services/auth/client/organization";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
@@ -18,15 +16,14 @@ import {
   authCallbackUrl,
   getAuthSession,
   authLoginUrl,
-  authSessionAtom,
 } from "@/services/auth/client";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeSwitcher, useTheme } from "@/components/theme-switcher";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
-  beforeLoad: async ({ context, location }) => {
-    const session = await getAuthSession(context.registry);
+  beforeLoad: async ({ location }) => {
+    const session = await getAuthSession();
 
     const { emailHint, needsSignIn } = resolveSignIn({
       user: session?.user,
@@ -34,7 +31,11 @@ export const Route = createFileRoute("/admin")({
     });
     if (!session || needsSignIn) {
       throw redirect({
-        href: authLoginUrl(authCallbackUrl(location.publicHref), getLocale(), emailHint),
+        href: authLoginUrl(
+          authCallbackUrl(location.publicHref),
+          getLocale(),
+          emailHint,
+        ),
         reloadDocument: true,
       });
     }
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/admin")({
 function Admin() {
   const { setTheme, theme } = useTheme();
   const canReadAudit = useHasPermission("audit:read");
-  const session = AsyncResult.match(useAtomValue(authSessionAtom), {
+  const session = AsyncResult.match(useSession(), {
     onInitial: () => null,
     onFailure: () => null,
     onSuccess: ({ value }) => value,

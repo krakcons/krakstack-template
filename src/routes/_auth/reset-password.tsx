@@ -1,4 +1,4 @@
-import { ResetPassword } from "@krak-stack/auth/components";
+import { ResetPassword } from "@krak-stack/auth/reset-password/react";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_auth/reset-password")({

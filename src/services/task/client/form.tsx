@@ -21,7 +21,7 @@ import {
   SubmitError,
   TextAreaField,
   TextField,
-} from "@krak-stack/registry/effect-form";
+} from "@krak-stack/registry/effect-form/react";
 import { FieldGroup } from "@/components/ui/field";
 import { m } from "@/paraglide/messages";
 import { useOrganizationId } from "@/services/auth/client/organization";

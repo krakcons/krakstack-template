@@ -14,11 +14,11 @@ const config = defineConfig({
     tsconfigPaths: true,
   },
   optimizeDeps: {
-    exclude: ["@krak-stack/auth"],
+    exclude: ["@krak-stack/auth", "@krak-stack/registry"],
     include: ["@krak-stack/auth > react-qr-code"],
   },
   ssr: {
-    noExternal: ["@krak-stack/auth"],
+    noExternal: ["@krak-stack/auth", "@krak-stack/registry"],
   },
   server: {
     port: Number(process.env.PORT) || 3000,

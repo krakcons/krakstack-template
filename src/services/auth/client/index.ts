@@ -1,7 +1,7 @@
-import { authSessionAtom as makeAuthSessionAtom } from "@krak-stack/auth/components";
+import { GetAuthSession } from "@krak-stack/auth/auth-provider/react";
 import { createIsomorphicFn } from "@tanstack/react-start";
-import { Effect } from "effect";
-import { AtomRegistry } from "effect/reactivity";
+import { Effect, Layer, Redacted } from "effect";
+import { Query } from "effect/ui";
 
 const appBaseUrl = createIsomorphicFn()
   .server(() => import.meta.env.VITE_SITE_URL)
@@ -31,7 +31,10 @@ export const authCallbackUrl = createIsomorphicFn()
     return `${url.pathname}${url.search}${url.hash}`;
   });
 
-export const authSessionAtom = makeAuthSessionAtom(appBaseUrl());
-
-export const getAuthSession = (registry: AtomRegistry.AtomRegistry) =>
-  Effect.runPromise(AtomRegistry.getResult(registry, authSessionAtom));
+export const getAuthSession = () =>
+  Effect.runPromise(
+    GetAuthSession.get({ baseUrl: appBaseUrl() }).pipe(
+      Effect.map(Redacted.value),
+      Effect.provide(Layer.merge(GetAuthSession.live, Query.layer())),
+    ),
+  );

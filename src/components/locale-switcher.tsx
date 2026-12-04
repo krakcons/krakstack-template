@@ -1,4 +1,4 @@
-import { LocaleSwitcher as RegistryLocaleSwitcher } from "@krak-stack/registry/locale-switcher";
+import { LocaleSwitcher as RegistryLocaleSwitcher } from "@krak-stack/registry/locale-switcher/react";
 
 import { setLocale } from "@/paraglide/runtime";
 

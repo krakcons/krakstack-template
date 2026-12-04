@@ -8,7 +8,7 @@ import {
   type DataTableColDef,
   type DataTableProps,
   type DataTableRowAction,
-} from "@krak-stack/registry/data-table";
+} from "@krak-stack/registry/data-table/react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +19,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { useOrganizationId } from "@/services/auth/client/organization";
 
@@ -72,16 +71,25 @@ export function TaskTable({ onStateChange, state }: TaskTableProps) {
       field: "completed",
       headerName: m.tasks_table_status(),
       sortable: true,
-      cellRenderer: ({ data }) => (
-        <Badge variant={data.completed ? "default" : "secondary"}>
-          {data.completed ? (
-            <CheckCircle2 data-icon="inline-start" />
-          ) : (
-            <Circle data-icon="inline-start" />
-          )}
-          {data.completed ? m.tasks_status_done() : m.tasks_status_open()}
-        </Badge>
-      ),
+      valueGetter: ({ data }) => String(data.completed),
+      type: "text",
+      display: "badge",
+      typeOptions: {
+        options: [
+          {
+            value: "true",
+            label: m.tasks_status_done(),
+            variant: "default",
+            icon: <CheckCircle2 />,
+          },
+          {
+            value: "false",
+            label: m.tasks_status_open(),
+            variant: "secondary",
+            icon: <Circle />,
+          },
+        ],
+      },
     },
     {
       field: "updatedAt",

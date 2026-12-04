@@ -12,7 +12,7 @@ export default defineConfig({
   test: {
     server: {
       deps: {
-        inline: ["@krak-stack/auth"],
+        inline: ["@krak-stack/auth", "@krak-stack/registry"],
       },
     },
     env: {

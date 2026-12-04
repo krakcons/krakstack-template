@@ -1,10 +1,15 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+} from "@tanstack/react-router";
 import { LayoutDashboard } from "lucide-react";
 import { Schema } from "effect";
-import { KrakstackAuthRequired } from "@krak-stack/auth/components";
+import { KrakstackAuthRequired } from "@krak-stack/auth/auth-provider/react";
 
-import { AppBrand } from "@krak-stack/registry/app-brand";
-import { Loading } from "@krak-stack/registry/loading";
+import { AppBrand } from "@krak-stack/registry/app-brand/react";
+import { Loading } from "@krak-stack/registry/loading/react";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { m } from "@/paraglide/messages";
 import { getAuthSession } from "@/services/auth/client";
@@ -32,9 +37,9 @@ const safeRedirect = (value: string | undefined) =>
 export const Route = createFileRoute("/_auth")({
   validateSearch: AuthSearchSchema,
   ssr: false,
-  beforeLoad: async ({ search, context, location }) => {
+  beforeLoad: async ({ search, location }) => {
     if (location.pathname === "/sign-in") return;
-    const session = await getAuthSession(context.registry);
+    const session = await getAuthSession();
 
     if (session) {
       throw redirect({
@@ -50,13 +55,13 @@ function AuthLayout() {
   return (
     <KrakstackAuthRequired fallback={<Loading variant="centered" />}>
       <main className="bg-muted/30 relative flex min-h-svh items-center justify-center px-4 py-24">
-        <AppBrand
-          className="absolute top-5 left-5 sm:top-7 sm:left-7"
-          label={m.home_brand()}
-          subtitle={m.app_name()}
-          icon={LayoutDashboard}
-          to="/"
-        />
+        <Link to="/" className="absolute top-5 left-5 sm:top-7 sm:left-7">
+          <AppBrand
+            label={m.home_brand()}
+            subtitle={m.app_name()}
+            icon={LayoutDashboard}
+          />
+        </Link>
         <div className="absolute top-5 right-5 sm:top-7 sm:right-7">
           <LocaleSwitcher />
         </div>

@@ -1,4 +1,4 @@
-import { ProjectAccessMatrix } from "@krak-stack/auth/access/matrix";
+import { ProjectAccessMatrix } from "@krak-stack/auth/project-access-matrix/react";
 import { ClientOnly, createFileRoute, notFound } from "@tanstack/react-router";
 
 import { LocaleSwitcher } from "@/components/locale-switcher";

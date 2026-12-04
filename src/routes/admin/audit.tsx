@@ -1,12 +1,12 @@
 import { createFileRoute, redirect, Navigate } from "@tanstack/react-router";
 import {
-  activeAuthOrganizationAtom,
+  GetActiveAuthOrganization,
   usePermissions,
-} from "@krak-stack/auth/components";
+} from "@krak-stack/auth/auth-provider/react";
 import { EventQueryStandard } from "@krak-stack/registry/events/schema";
-import { Effect } from "effect";
-import { AtomRegistry } from "effect/reactivity";
-import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout";
+import { Effect, Layer } from "effect";
+import { Query } from "effect/ui";
+import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/react";
 import { OrganizationAuditLog } from "@/services/audit/client/table";
 import { m } from "@/paraglide/messages";
 import { Access } from "@/services/auth/access";
@@ -38,9 +38,10 @@ export const Route = createFileRoute("/admin/audit")({
     const organizationId = context.session.session.activeOrganizationId;
     if (!organizationId) throw redirect({ to: "/admin" });
     const organization = await Effect.runPromise(
-      AtomRegistry.getResult(
-        context.registry,
-        activeAuthOrganizationAtom(undefined)(organizationId),
+      GetActiveAuthOrganization.get({ organizationId }).pipe(
+        Effect.provide(
+          Layer.merge(GetActiveAuthOrganization.live, Query.layer()),
+        ),
       ),
     );
     const member = organization?.members.find(
