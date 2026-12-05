@@ -1,5 +1,6 @@
 import { KrakstackAuthProvider } from "@krak-stack/auth/auth-provider/react";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider/react";
+import { DEFAULT_PAGE_SIZE } from "@krak-stack/registry/query";
 import { useAtomValue } from "@effect/atom-react";
 import {
   HeadContent,
@@ -24,7 +25,7 @@ export const Route = createRootRouteWithContext<{
     middlewares: [
       stripSearchParams<{ page?: number; pageSize?: number }>({
         page: 0,
-        pageSize: 20,
+        pageSize: DEFAULT_PAGE_SIZE,
       }),
     ],
   },
