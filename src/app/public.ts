@@ -1,4 +1,4 @@
-import { ProjectAccessMatrix } from "@krak-stack/auth/project-access-matrix/html";
+import { AccessTable } from "@krak-stack/registry/access/table/html";
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
 import { CodeBlock } from "@krak-stack/registry/code-block/html";
 import { DocsArticle, DocsLayout } from "@krak-stack/registry/docs/html";
@@ -104,7 +104,7 @@ const permissions = <Msg>(h: Html.H<Msg>, locale: DocsPageData["locale"]) => {
       h.h2.attr("id", "permissions-matrix-title").class("scroll-mt-20 text-2xl font-semibold").children(m.docs_permissions_matrix_title({}, localized)),
       h.p.class("text-muted-foreground max-w-3xl leading-7").children(m.docs_permissions_matrix_description({}, localized)),
     ),
-    ProjectAccessMatrix(h, { props: { access: Access, labels: getAccessLabels(locale), locale } }),
+    AccessTable(h, { props: { access: Access, labels: getAccessLabels(locale), locale } }),
   );
 };
 
