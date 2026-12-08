@@ -1,14 +1,11 @@
 ---
-slug: permissions
-path: /docs/permissions
 title: Permissions
 description: Role permissions and API key ceilings generated from the application's runtime access catalog.
 icon: lucide:shield-check
 order: 2
-locale: en
 section: reference
-type: reference
 ---
+
 
 This reference is generated from the same access catalog used by the application at runtime.
 

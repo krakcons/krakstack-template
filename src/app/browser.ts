@@ -1,5 +1,6 @@
 import { Effect, Fiber, Layer, Schema } from "effect";
 import { HtmlHydrate } from "effect/ui/html";
+import { docsBrowserDocumentLayer } from "@krak-stack/registry/docs/client";
 import { App } from "./app";
 import { browserTelemetry } from "./telemetry";
 
@@ -18,7 +19,9 @@ const container = document.getElementById("app");
 if (container) {
   const state = Schema.decodeSync(stateSchema)(document.getElementById("state")?.textContent ?? "{}");
   const page = HtmlHydrate.hydrate(App, HtmlHydrate.decodeProps(App, state), container, state);
-  const app = Layer.mergeAll(browserTelemetry, page);
+  const app = Layer.mergeAll(browserTelemetry, page).pipe(
+    Layer.provide(docsBrowserDocumentLayer),
+  );
   const fiber = Layer.launch(
     import.meta.env.DEV
       ? app.pipe(Layer.provide(Layer.unwrap(

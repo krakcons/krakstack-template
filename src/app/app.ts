@@ -1,7 +1,7 @@
 import { Layer, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { DocsPageData } from "@/lib/app-docs";
+import { DocsLocale } from "@krak-stack/registry/docs/api";
 import { AuthLoading } from "./auth-provider";
 import { NotFoundPage } from "./not-found";
 import { pageHead } from "./page-head";
@@ -28,7 +28,7 @@ const Workspace = Html.component({
 
 export const AppProps = Schema.Struct({
   route: AppRoute,
-  docs: Schema.optionalKey(DocsPageData),
+  locale: Schema.optionalKey(DocsLocale),
 }).annotate({ identifier: "AppProps" });
 
 export const App = Html.component({
@@ -48,7 +48,13 @@ export const App = Html.component({
     });
     return AppRoute.match(h.props.route, {
       Home: () => HomePage(h, {}),
-      Docs: () => h.props.docs ? DocsPage(h, { props: h.props.docs }) : NotFoundPage(h, {}),
+      Docs: ({ params }) => {
+        const slug = params["*"];
+        return DocsPage(h, { props: {
+          locale: h.props.locale ?? "en",
+          ...(slug && { slug }),
+        } });
+      },
       NotFound: () => NotFoundPage(h, {}),
       LegacyAuth: () => workspace(false),
       Admin: () => workspace(true),

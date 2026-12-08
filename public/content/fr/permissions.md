@@ -1,14 +1,11 @@
 ---
-slug: permissions
-path: /docs/permissions
 title: Autorisations
 description: Autorisations des rôles et plafonds des clés API générés à partir du catalogue d'accès utilisé à l'exécution.
 icon: lucide:shield-check
 order: 2
-locale: fr
 section: reference
-type: reference
 ---
+
 
 Cette référence est générée à partir du même catalogue d'accès que celui utilisé par l'application à l'exécution.
 

@@ -26,7 +26,23 @@ Open [http://localhost:3000](http://localhost:3000). The home and documentation 
 | [`src/app/app.ts`](src/app/app.ts), [`src/app/routes.ts`](src/app/routes.ts), [`src/app/browser.ts`](src/app/browser.ts) | Define the shared page component and typed routes, then hydrate the server-rendered app in the browser. Auth and admin pages load on the client. |
 | [`src/components/`](src/components) | Holds shared UI, such as the locale and theme switchers. See [AGENTS.md](AGENTS.md#shared-components) for when to split behavior from rendering. |
 | [`src/services/task/client/`](src/services/task/client), [`src/services/task/`](src/services/task) | Keep task UI, Queries, Commands, and tests in `client/` alongside the feature's schemas, typed API, and PostgreSQL implementation. |
-| [`src/content/docs/`](src/content/docs), [`src/messages/`](src/messages) | Hold localized Markdown guides and Paraglide translation messages. Vite generates `src/paraglide/`; don't edit it directly. |
+| [`public/content/`](public/content), [`src/messages/`](src/messages) | Hold localized Markdown guides and Paraglide translation messages. Vite generates `src/paraglide/`; don't edit it directly. |
+
+### Documentation
+
+Add `public/content/en/<slug>.md` and `public/content/fr/<slug>.md` with YAML
+frontmatter containing `title`, `description`, `section`, and `order`.
+`introduction.md` is served at `/docs`. Other files use their relative path
+under `/docs`; add `legacySlugs` for redirects. The template renders docs on
+request, with no prerender step. The page passes `slug` and `locale` to the shared
+`Docs` component. The [Docs service](src/lib/app-docs.server.ts) localizes URLs once
+for documents, navigation, and search. The component's Query loads the article
+and sidebar during SSR; live search uses the public API without starting the database.
+
+Until the new Docs exports are published, the template pins a registry tarball
+in `vendor/`. A normal `bun install` works without a sibling checkout or a
+local link. Once the new exports are published, switch to the npm release and
+remove the tarball and its Docker `COPY` instruction.
 
 Keep local UI state in component Models, use Queries for server reads, and use Commands for writes. The task workspace keys its query by organization and applies optimistic patches for supported writes. Forms use native controls and Effect Schema; UI components use EffectCN primitives, KrakStack registry and Auth `/html` exports, and Tailwind CSS.
 

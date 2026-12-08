@@ -1,17 +1,23 @@
 import { Effect, Layer } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Docs } from "@krak-stack/registry/docs";
 import { HtmlServer } from "effect/ui/html";
 import { document } from "virtual:effect/ui/document";
 import { paraglideMiddleware } from "./paraglide/server.js";
 import { localizeHref } from "./paraglide/runtime.js";
 import { App, type AppProps } from "./app/app";
 import { pageLocation } from "./app/routes";
-import { resolveDocsRoute } from "./lib/app-docs.server";
+import { docsLayer } from "./lib/app-docs.server";
 
-const page = (req: Request) => paraglideMiddleware(req, async ({ locale }) => {
-  const { route, pathname, search } = pageLocation(req.url);
+const page = (req: Request, docs: ReturnType<typeof Docs.of>) => paraglideMiddleware(req, async ({ locale }) => {
+  const { route, search } = pageLocation(req.url);
   const render = async (props: typeof AppProps.Type, status = 200) => new Response(document(
-    await Effect.runPromise(HtmlServer.renderToHtml(App, props, { includeProps: true })),
+    await Effect.runPromise(HtmlServer.renderToHtml(App, props, {
+      includeProps: true,
+    }).pipe(
+      Effect.provide(Docs.documentQueryLayer),
+      Effect.provideService(Docs, docs),
+    )),
   ), {
     status,
     headers: {
@@ -26,14 +32,15 @@ const page = (req: Request) => paraglideMiddleware(req, async ({ locale }) => {
     });
   }
   if (route._tag === "Docs") {
-    const result = resolveDocsRoute(pathname, locale, search);
-    if (result.status === 301) {
+    const slug = route.params["*"] || undefined;
+    const { page, redirectTo } = await Effect.runPromise(docs.document(locale, slug));
+    if (redirectTo) {
       return new Response(null, {
         status: 301,
-        headers: { Location: localizeHref(`${result.location}${search}`, { locale }) },
+        headers: { Location: `${redirectTo}${search}` },
       });
     }
-    return render({ route, docs: result.data }, result.status);
+    return render({ route, locale }, page ? 200 : 404);
   }
   return render({ route }, route._tag === "NotFound" ? 404 : 200);
 });
@@ -57,14 +64,21 @@ const api = HttpRouter.use((router) =>
   }),
 );
 
+const pages = HttpRouter.use((router) => Effect.gen(function* () {
+  const docs = yield* Docs;
+  yield* router.add("GET", "/*", (request) =>
+    Effect.gen(function* () {
+      const web = yield* HttpServerRequest.toWeb(request);
+      const response = yield* Effect.promise(() => page(web, docs));
+      return HttpServerResponse.fromWeb(response);
+    }),
+  );
+}));
+
 export default Layer.merge(
   api,
-  HttpRouter.add("GET", "/*", (request) =>
-    Effect.flatMap(HttpServerRequest.toWeb(request), (web) =>
-      Effect.promise(() => page(web)).pipe(Effect.map(HttpServerResponse.fromWeb)),
-    ),
+  Layer.merge(pages, Docs.apiLayer()).pipe(
+    Layer.provide(docsLayer),
+    Layer.provide(HttpServer.layerServices),
   ),
 );
-
-// Pages render per request so locale negotiation and docs search stay live.
-export const prerender: ReadonlyArray<string> = [];

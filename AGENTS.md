@@ -61,7 +61,7 @@ The [`app-locale-switcher`](src/components/app-locale-switcher) and [`app-theme-
 - `tmp/` contains local temporary files that should not be committed.
 - `src/app/` contains the root component, typed routes, page composition, and browser entry.
 - `src/components/` contains app-owned shared UI and installed EffectCN primitives.
-- `src/content/docs/` contains localized Markdown guides compiled by Effect UI's Vite Markdown plugin.
+- `public/content/<locale>/` contains localized Markdown guides indexed by the Docs service.
 - `src/server.ts` is the Effect UI Vite plugin's HTTP route entry.
 - `src/db/` contains PostgreSQL migrations, applied when the API initializes.
 - `src/lib/` contains shared utilities.

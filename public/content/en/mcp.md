@@ -1,14 +1,11 @@
 ---
-slug: mcp
-path: /docs/mcp
 title: MCP
 description: Connect an AI assistant to the template's read-only MCP tools.
 icon: lucide:bot
 order: 12
-locale: en
 section: integration
-type: how-to
 ---
+
 
 The Model Context Protocol (MCP) server exposes tools generated from the API's GET operations over Streamable HTTP. It supports protocol version `2025-11-25`. Tools do not bypass the underlying API's authentication or permissions.
 
@@ -31,7 +28,7 @@ This template does not currently provide OAuth discovery or an interactive MCP s
 ## Troubleshooting
 
 - **Connection fails:** check the full URL, client transport, and protocol compatibility.
-- **Unauthorized or forbidden tool result:** check the configured header, key validity, grants, and [permission ceilings](/docs/permissions).
+- **Unauthorized or forbidden tool result:** check the configured header, key validity, grants, and [permission ceilings](/en/docs/permissions).
 - **Missing write tool:** use the [REST API](/api/docs) or CLI; writes are not registered with MCP.
 
 Use the [API reference](/api/docs) for operations not exposed through MCP. For operations accepting API keys, send the key in the `x-api-key` header; follow each operation's security requirements.
