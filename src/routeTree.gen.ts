@@ -20,7 +20,6 @@ import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
-import { Route as DocsPermissionsRouteImport } from './routes/docs/permissions'
 import { Route as DocsChar123SlugChar125RouteImport } from './routes/docs.{-$slug}'
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,11 +76,6 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsPermissionsRoute = DocsPermissionsRouteImport.update({
-  id: '/docs/permissions',
-  path: '/docs/permissions',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DocsChar123SlugChar125Route = DocsChar123SlugChar125RouteImport.update({
   id: '/docs/{-$slug}',
   path: '/docs/{-$slug}',
@@ -98,7 +92,6 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof AuthVerifyEmailRoute
   '/admin/audit': typeof AdminAuditRoute
   '/api/$': typeof ApiSplatRoute
-  '/docs/permissions': typeof DocsPermissionsRoute
   '/docs/{-$slug}': typeof DocsChar123SlugChar125Route
   '/admin/': typeof AdminIndexRoute
 }
@@ -111,7 +104,6 @@ export interface FileRoutesByTo {
   '/verify-email': typeof AuthVerifyEmailRoute
   '/admin/audit': typeof AdminAuditRoute
   '/api/$': typeof ApiSplatRoute
-  '/docs/permissions': typeof DocsPermissionsRoute
   '/docs/{-$slug}': typeof DocsChar123SlugChar125Route
   '/admin': typeof AdminIndexRoute
 }
@@ -127,7 +119,6 @@ export interface FileRoutesById {
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/admin/audit': typeof AdminAuditRoute
   '/api/$': typeof ApiSplatRoute
-  '/docs/permissions': typeof DocsPermissionsRoute
   '/docs/{-$slug}': typeof DocsChar123SlugChar125Route
   '/admin/': typeof AdminIndexRoute
 }
@@ -143,7 +134,6 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/admin/audit'
     | '/api/$'
-    | '/docs/permissions'
     | '/docs/{-$slug}'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -156,7 +146,6 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/admin/audit'
     | '/api/$'
-    | '/docs/permissions'
     | '/docs/{-$slug}'
     | '/admin'
   id:
@@ -171,7 +160,6 @@ export interface FileRouteTypes {
     | '/_auth/verify-email'
     | '/admin/audit'
     | '/api/$'
-    | '/docs/permissions'
     | '/docs/{-$slug}'
     | '/admin/'
   fileRoutesById: FileRoutesById
@@ -181,7 +169,6 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
   ApiSplatRoute: typeof ApiSplatRoute
-  DocsPermissionsRoute: typeof DocsPermissionsRoute
   DocsChar123SlugChar125Route: typeof DocsChar123SlugChar125Route
 }
 
@@ -264,13 +251,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/docs/permissions': {
-      id: '/docs/permissions'
-      path: '/docs/permissions'
-      fullPath: '/docs/permissions'
-      preLoaderRoute: typeof DocsPermissionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/docs/{-$slug}': {
       id: '/docs/{-$slug}'
       path: '/docs/{-$slug}'
@@ -316,7 +296,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
   ApiSplatRoute: ApiSplatRoute,
-  DocsPermissionsRoute: DocsPermissionsRoute,
   DocsChar123SlugChar125Route: DocsChar123SlugChar125Route,
 }
 export const routeTree = rootRouteImport

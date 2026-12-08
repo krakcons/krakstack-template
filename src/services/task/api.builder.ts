@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect";
-import { CurrentActor, withPolicy } from "@krak-stack/auth/access";
+import { CurrentActor, withPolicy } from "@krak-stack/registry/access";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 import { Api } from "@/api";
 import { Access } from "@/services/auth/access";

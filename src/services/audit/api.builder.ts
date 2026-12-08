@@ -1,4 +1,4 @@
-import { withPolicy } from "@krak-stack/auth/access";
+import { withPolicy } from "@krak-stack/registry/access";
 import { Effect } from "effect";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 import { Api } from "@/api";

@@ -1,6 +1,5 @@
 ---
-slug: overview
-path: /docs
+legacySlugs: [overview]
 title: Documentation
 description: Guides et documents de référence pour le modèle KrakStack.
 icon: lucide:book-open

@@ -2,7 +2,8 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "effect/http-api";
 import { OpenApi } from "effect/http-api";
 
-import { ActorRequired, Forbidden } from "@krak-stack/auth/server";
+import { ActorRequired } from "@krak-stack/auth/server";
+import { Forbidden } from "@krak-stack/registry/access";
 
 import {
   CreateTaskSchema,

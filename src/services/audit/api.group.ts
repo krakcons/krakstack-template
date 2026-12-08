@@ -1,4 +1,5 @@
-import { ActorRequired, Forbidden } from "@krak-stack/auth/server";
+import { ActorRequired } from "@krak-stack/auth/server";
+import { Forbidden } from "@krak-stack/registry/access";
 import {
   HttpApiEndpoint,
   HttpApiError,

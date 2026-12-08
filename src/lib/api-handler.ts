@@ -12,7 +12,7 @@ import { AuthMiddleware } from "@krak-stack/auth/server";
 import { databaseLayer } from "@/lib/database";
 import { BrowserCrypto } from "@effect/platform-browser";
 
-const docsLayer = HttpApiScalar.layer(Api, { path: "/api/docs" });
+const scalarLayer = HttpApiScalar.layer(Api, { path: "/api/docs" });
 const applicationLayer = Events.layerWith({
   geolocation: "cloudflare",
   requireConsent: false,
@@ -28,7 +28,7 @@ const telemetryLayer = HttpApiOtlp.layer.pipe(
   Layer.provide(Events.ingestionLayer),
   Layer.provideMerge(applicationLayer),
 );
-const appLayer = Layer.mergeAll(apiLayer, docsLayer, mcpLayer).pipe(
+const appLayer = Layer.mergeAll(apiLayer, scalarLayer, mcpLayer).pipe(
   Layer.provideMerge(telemetryLayer),
 );
 

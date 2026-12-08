@@ -1,4 +1,4 @@
-import { CurrentActor, Forbidden } from "@krak-stack/auth/access";
+import { CurrentActor, Forbidden } from "@krak-stack/registry/access";
 import { Effect } from "effect";
 
 // The URL scopes caches; only the verified active organization authorizes access.

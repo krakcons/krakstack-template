@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { CurrentActor, Forbidden } from "@krak-stack/auth/access";
+import { CurrentActor, Forbidden } from "@krak-stack/registry/access";
 import { Effect } from "effect";
 
 import { Access } from "@/services/auth/access";
