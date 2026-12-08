@@ -77,7 +77,7 @@ const pages = HttpRouter.use((router) => Effect.gen(function* () {
 
 export default Layer.merge(
   api,
-  Layer.merge(pages, Docs.apiLayer()).pipe(
+  pages.pipe(
     Layer.provide(docsLayer),
     Layer.provide(HttpServer.layerServices),
   ),

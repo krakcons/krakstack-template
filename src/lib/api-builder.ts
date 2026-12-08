@@ -13,6 +13,8 @@ import { FetchHttpClient, HttpRouter } from "effect/http";
 import { SqlClient } from "effect/sql";
 
 import { Api } from "@/api";
+import { Docs } from "@krak-stack/registry/docs";
+import { docsLayer } from "@/lib/app-docs.server";
 import { migrate } from "@/db/migrate";
 import { databaseLayer } from "@/lib/database";
 import { Access } from "@/services/auth/access";
@@ -60,6 +62,7 @@ const httpApiLayer = HttpApiBuilder.layer(Api, {
 }).pipe(
   Layer.provideMerge(healthLayer),
   Layer.provide(tasksHandler),
+  Layer.provide(HttpApiBuilder.group(Api, "docs", Docs.apiHandlers).pipe(Layer.provide(docsLayer))),
   Layer.provide(AuthMiddleware.layer({ onDeleteUser, onDeleteOrganization })),
   Layer.provide(ActorRequired.layer(Access)),
   Layer.provideMerge(Tasks.layer),

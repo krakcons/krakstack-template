@@ -14,7 +14,6 @@ ENV KRAKSTACK_AUTH_URL=$VITE_KRAKSTACK_AUTH_URL
 
 # Install dependencies
 COPY package.json bun.lock ./
-COPY vendor/krak-stack-registry-0.11.12-docs-routing.tgz ./vendor/
 RUN bun install --frozen-lockfile --ignore-scripts
 
 # Copy source

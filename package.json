@@ -22,7 +22,7 @@
     "@effect/platform-bun": "4.2.0",
     "@effect/sql-pg": "4.2.0",
     "@krak-stack/auth": "0.8.2",
-    "@krak-stack/registry": "file:vendor/krak-stack-registry-0.11.12-docs-routing.tgz",
+    "@krak-stack/registry": "0.11.14",
     "@tanstack/highlight": "^0.0.10",
     "cn": "0.3.3",
     "effect": "4.2.0",
