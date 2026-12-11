@@ -21,6 +21,7 @@
 ### Frontend
 
 - Effect UI HTML with the Effect UI Vite plugin. The server renders the shared `App` per request, the browser hydrates it, and navigation uses localized document URLs.
+- Read `AGENTS.md` and `AGENTS.effect-ui.md` in the `@krakstack` reference, or use the [shared guide on GitHub](https://github.com/krakcons/krakstack/blob/main/AGENTS.md). Local rules take precedence.
 - Compose with KrakStack registry and Auth `<feature>/html` exports and EffectCN primitives before creating app-owned components.
 - Native form controls and Effect Schema validation; no Effect Form dependency in app code.
 - Prefer existing app form, table, dialog, and data-fetching patterns before adding new abstractions.
