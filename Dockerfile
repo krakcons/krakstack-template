@@ -1,8 +1,19 @@
-FROM oven/bun:1.4.4
-
+# syntax=docker/dockerfile:1
+FROM oven/bun:1.4.4 AS base
 WORKDIR /app
 
-# Env
+FROM base AS manifests
+COPY package.json bun.lock bunfig.toml ./
+
+FROM manifests AS production-deps
+# Keep the installed tree self-contained when copying it into the runtime.
+RUN BUN_INSTALL_GLOBAL_STORE=0 bun install --frozen-lockfile --ignore-scripts --production
+
+FROM manifests AS build
+RUN bun install --frozen-lockfile --ignore-scripts
+COPY . .
+RUN bun run prepare
+
 ARG VITE_SITE_URL
 ARG VITE_KRAKSTACK_AUTH_URL
 ARG VITE_KRAKSTACK_AUTH_PROJECT_ID
@@ -12,16 +23,16 @@ ENV VITE_KRAKSTACK_AUTH_URL=$VITE_KRAKSTACK_AUTH_URL
 ENV VITE_KRAKSTACK_AUTH_PROJECT_ID=$VITE_KRAKSTACK_AUTH_PROJECT_ID
 ENV KRAKSTACK_AUTH_URL=$VITE_KRAKSTACK_AUTH_URL
 
-# Install dependencies
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --ignore-scripts
-
-# Copy source
-COPY . .
-
-RUN bun run prepare
 RUN bun run build
 
-EXPOSE 3000
+FROM base AS runtime
+COPY --link --from=production-deps /app/node_modules ./node_modules
+COPY --link --from=build /app/dist ./dist
+COPY --link package.json server.ts ./
 
-CMD ["bun", "run", "start"]
+ARG VITE_KRAKSTACK_AUTH_URL
+ENV KRAKSTACK_AUTH_URL=$VITE_KRAKSTACK_AUTH_URL
+ENV NODE_ENV=production
+USER bun
+EXPOSE 3000
+CMD ["bun", "server.ts"]
